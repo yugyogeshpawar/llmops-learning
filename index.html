@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Platform &amp; LLMOps Engineer Roadmap</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">LLMOps</span>
+        <div>
+          <h1>AI Platform &amp; LLMOps Roadmap</h1>
+          <p class="subtitle">DevOps (5+ yrs) &rarr; Production AI Infrastructure &amp; Platform Engineering</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="theme-toggle" class="btn btn-ghost" type="button" aria-label="Toggle theme">Light mode</button>
+        <button id="reset-progress" class="btn btn-ghost" type="button">Reset progress</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Overview & Progress -->
+    <section class="overview-grid" aria-label="Progress summary">
+      <div class="card progress-card">
+        <div class="card-header">
+          <h2>Overall Progress</h2>
+          <span id="overall-count" class="mono">0 / 0 completed</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="overall-progressbar">
+          <div class="progress-fill" id="overall-fill"></div>
+        </div>
+        <p class="muted small">Your progress is saved automatically in your browser (<code>localStorage</code>).</p>
+      </div>
+
+      <div class="card profile-card">
+        <h2>Baseline &amp; Target</h2>
+        <div class="pill-group">
+          <span class="pill pill-done">Python</span>
+          <span class="pill pill-done">Docker</span>
+          <span class="pill pill-done">Kubernetes</span>
+          <span class="pill pill-done">CI/CD</span>
+          <span class="pill pill-done">Basic RAG</span>
+        </div>
+        <p class="muted small">
+          Skipped beginner container/K8s/RAG basics. Focus is on production gateways, evals, GPU K8s, guardrails, and serving.
+        </p>
+      </div>
+    </section>
+
+    <!-- Interactive Production Architecture -->
+    <section class="card architecture-section" aria-label="Production architecture">
+      <div class="section-head">
+        <div>
+          <h2>Production Reference Architecture</h2>
+          <p class="muted small">Click any layer to filter the roadmap modules and tools below.</p>
+        </div>
+        <button id="clear-filter" class="btn btn-ghost btn-sm" type="button">Show all layers</button>
+      </div>
+
+      <div class="arch-flow" id="arch-flow">
+        <button class="arch-node" data-module="mod-1" type="button">
+          <span class="arch-step">1</span>
+          <strong>App / Agent</strong>
+          <span>FastAPI &bull; SSE &bull; Tool Calls</span>
+        </button>
+        <span class="arch-arrow" aria-hidden="true">&rarr;</span>
+        <button class="arch-node" data-module="mod-2" type="button">
+          <span class="arch-step">2</span>
+          <strong>AI Gateway</strong>
+          <span>LiteLLM &bull; Redis &bull; FinOps</span>
+        </button>
+        <span class="arch-arrow" aria-hidden="true">&rarr;</span>
+        <button class="arch-node" data-module="mod-5" type="button">
+          <span class="arch-step">5</span>
+          <strong>Guardrails &amp; RAG</strong>
+          <span>Presidio &bull; NeMo &bull; Qdrant</span>
+        </button>
+        <span class="arch-arrow" aria-hidden="true">&rarr;</span>
+        <button class="arch-node" data-module="mod-4" type="button">
+          <span class="arch-step">4</span>
+          <strong>GPU Inference</strong>
+          <span>vLLM &bull; KEDA &bull; DCGM</span>
+        </button>
+        <span class="arch-arrow" aria-hidden="true">&rarr;</span>
+        <button class="arch-node" data-module="mod-3" type="button">
+          <span class="arch-step">3</span>
+          <strong>Observability &amp; Evals</strong>
+          <span>Langfuse &bull; OTel &bull; Promptfoo</span>
+        </button>
+        <span class="arch-arrow" aria-hidden="true">&rarr;</span>
+        <button class="arch-node" data-module="mod-6" type="button">
+          <span class="arch-step">6</span>
+          <strong>Fine-Tuning</strong>
+          <span>LoRA &bull; Ray &bull; MLflow</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Search & Filter Bar -->
+    <section class="toolbar" aria-label="Filter roadmap">
+      <input
+        id="search-input"
+        class="search-input"
+        type="search"
+        placeholder="Search tools or topics (e.g. vLLM, LiteLLM, Langfuse, KEDA, TTFT, Presidio)..."
+        aria-label="Search tools or topics"
+      />
+      <div class="filter-tabs" role="tablist" aria-label="Module filter">
+        <button class="tab active" data-filter="all" type="button">All (6)</button>
+        <button class="tab" data-filter="mod-1" type="button">1. Mechanics</button>
+        <button class="tab" data-filter="mod-2" type="button">2. Gateway</button>
+        <button class="tab" data-filter="mod-3" type="button">3. Evals &amp; Obs</button>
+        <button class="tab" data-filter="mod-4" type="button">4. GPU K8s</button>
+        <button class="tab" data-filter="mod-5" type="button">5. Guardrails &amp; RAG</button>
+        <button class="tab" data-filter="mod-6" type="button">6. Fine-Tuning</button>
+      </div>
+    </section>
+
+    <!-- Modules Container (rendered by app.js) -->
+    <section id="modules-container" class="modules-grid" aria-label="Roadmap modules"></section>
+
+    <!-- Cost-Effective Practice & Capstone -->
+    <section class="bottom-grid">
+      <div class="card">
+        <h2>Cost-Effective Lab Strategy</h2>
+        <ul class="clean-list">
+          <li><strong>Local / Free CPU (Modules 1, 2, 3, 5):</strong> Run Kind or k3s locally with Docker, LiteLLM, Redis, Langfuse, Qdrant, and Promptfoo using cloud API keys or tiny quantized CPU models.</li>
+          <li><strong>On-Demand / Spot GPUs (Modules 4 &amp; 6):</strong> Rent a single L4/A10G/A100 (~$1&ndash;$2/hr) only during active vLLM benchmarking or QLoRA runs, then tear down via Terraform.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>Capstone Portfolio Project</h2>
+        <p class="muted">
+          Build one <strong>GitOps-managed Internal AI Platform</strong> (Terraform + ArgoCD + Helm) running:
+        </p>
+        <ul class="clean-list">
+          <li><strong>LiteLLM + Redis</strong> for multi-provider routing, budgets, and semantic caching</li>
+          <li><strong>Guardrails + Qdrant</strong> for PII masking, prompt-injection defense, and hybrid RAG</li>
+          <li><strong>vLLM + DCGM + KEDA</strong> on GPU nodes with load-test benchmarks (TTFT, TPOT, $/1M tokens)</li>
+          <li><strong>Langfuse + Promptfoo</strong> in GitHub Actions as automated CI/CD eval gates</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <p class="muted small">AI Platform &amp; LLMOps Learning Roadmap &bull; Static site ready for Vercel</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
