@@ -1,0 +1,14 @@
+model_list:
+  - model_name: qwen3.5-9b
+    litellm_params:
+      model: ollama/qwen3.5:9b
+      api_base: http://host.docker.internal:11434
+    model_info:
+      # Simulated pricing per 10,000 tokens ($0.05 / 10K input, $0.15 / 10K output)
+      input_cost_per_token: 0.000005
+      output_cost_per_token: 0.000015
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  store_model_in_db: true
