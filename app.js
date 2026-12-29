@@ -7,7 +7,7 @@ const MODULES = [
     why: "Understand how LLMs behave in production—tokenization, streaming, structured outputs, and latency/cost math—before operating them at scale.",
     tools: ["Python", "FastAPI", "Asyncio", "SSE", "JSON Schema"],
     topics: [
-      { id: "m1-t1", label: "Tokens, tokenization, and context window limits" },
+      { id: "m1-t1", label: "Tokens, tokenization, and context window limits", tutorialUrl: "tutorials/m1-t1-tokens-and-context.html" },
       { id: "m1-t2", label: "Streaming responses with Server-Sent Events (SSE)" },
       { id: "m1-t3", label: "Structured JSON outputs & function/tool calling contracts" },
       { id: "m1-t4", label: "Latency & FinOps math: TTFT, TPOT, throughput (tok/s), input vs. output pricing" }
@@ -216,11 +216,17 @@ function renderModules() {
       const topicsHtml = mod.topics
         .map((t) => {
           const checked = Boolean(progressState[t.id]);
+          const linkHtml = t.tutorialUrl
+            ? `<a class="tutorial-link" href="${escapeHtml(t.tutorialUrl)}">Open Tutorial &rarr;</a>`
+            : "";
           return `
-            <label class="check-item ${checked ? "checked" : ""}">
-              <input type="checkbox" data-check-id="${t.id}" ${checked ? "checked" : ""} />
-              <span>${escapeHtml(t.label)}</span>
-            </label>
+            <div class="check-row">
+              <label class="check-item ${checked ? "checked" : ""}">
+                <input type="checkbox" data-check-id="${t.id}" ${checked ? "checked" : ""} />
+                <span>${escapeHtml(t.label)}</span>
+              </label>
+              ${linkHtml}
+            </div>
           `;
         })
         .join("");

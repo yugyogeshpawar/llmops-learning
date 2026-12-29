@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tutorial: Tokens, Tokenization &amp; Context Window Limits</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .tutorial-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .tutorial-nav a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .tutorial-nav a:hover {
+      text-decoration: underline;
+    }
+    .level-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .level-basic { color: var(--green); border-color: color-mix(in srgb, var(--green) 40%, transparent); background: var(--green-soft); }
+    .level-inter { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: var(--accent-soft); }
+    .level-adv { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 40%, transparent); background: var(--amber-soft); }
+
+    .section-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .section-title-row h2 {
+      margin: 0;
+    }
+    .token-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      min-height: 54px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+    }
+    .tok {
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      white-space: pre;
+    }
+    .tok-0 { background: rgba(59, 130, 246, 0.18); }
+    .tok-1 { background: rgba(16, 185, 129, 0.18); }
+    .tok-2 { background: rgba(245, 158, 11, 0.18); }
+    .tok-3 { background: rgba(168, 85, 247, 0.18); }
+
+    textarea.demo-input {
+      width: 100%;
+      min-height: 86px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86rem;
+      resize: vertical;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .stat-box .label { font-size: 0.75rem; color: var(--muted); }
+    .stat-box .val { font-size: 1.05rem; font-weight: 700; font-family: ui-monospace, monospace; margin-top: 2px; }
+
+    .stacked-bar {
+      display: flex;
+      height: 28px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      margin: 10px 0;
+    }
+    .seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: width 0.2s ease;
+    }
+    .seg-sys { background: #3b82f6; }
+    .seg-rag { background: #10b981; }
+    .seg-hist { background: #8b5cf6; }
+    .seg-out { background: #f59e0b; }
+    .seg-err { background: #ef4444; }
+
+    .slider-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .slider-item label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 4px;
+    }
+    .slider-item input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    pre.code-block {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      overflow-x: auto;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      margin: 10px 0 0 0;
+    }
+    .chart-wrap {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 10px;
+    }
+    .complete-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      border-color: color-mix(in srgb, var(--green) 40%, var(--border));
+    }
+    .btn-primary {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+      font-weight: 600;
+    }
+    .btn-primary.done {
+      background: var(--surface-2);
+      color: var(--green);
+      border-color: var(--green);
+    }
+    @media (max-width: 720px) {
+      .stats-row, .slider-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">M1 &bull; T1</span>
+        <div>
+          <h1>Tokens, Tokenization &amp; Context Window Limits</h1>
+          <p class="subtitle">Module 1: LLM Mechanics for Platform Engineers (Basic &rarr; Production)</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="theme-toggle" class="btn" type="button">Light mode</button>
+        <a class="btn" href="../index.html" style="text-decoration:none;">&larr; Back to Roadmap</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Session / Completion Banner -->
+    <section class="card complete-bar">
+      <div>
+        <strong>Session Status: <span id="session-status" class="mono">In Progress</span></strong>
+        <p class="muted small" style="margin-top:4px;">Synced with your main roadmap progress in <code>localStorage</code>.</p>
+      </div>
+      <button id="toggle-complete" class="btn btn-primary" type="button">Mark Topic as Completed</button>
+    </section>
+
+    <!-- LEVEL 1: BASIC -->
+    <section class="card">
+      <div class="section-title-row">
+        <span class="level-badge level-basic">1. Basic</span>
+        <h2>What Is a Token? (And Why Models Don't Read Words)</h2>
+      </div>
+      <p>
+        LLMs do not read English words or single characters. Before text enters the neural network, a <strong>tokenizer</strong> splits it into integer IDs representing common character sequences called <strong>tokens</strong> (most modern LLMs use <strong>BPE — Byte Pair Encoding</strong>).
+      </p>
+      <ul class="clean-list">
+        <li><strong>English prose rule of thumb:</strong> <code>1 token &approx; 4 characters &approx; 0.75 words</code> (1,000 tokens &approx; 750 words).</li>
+        <li><strong>Whitespace &amp; JSON overhead:</strong> Every indentation space, quote, brace, and newline can burn extra tokens. Pretty-printed JSON often costs <strong>20&ndash;40% more tokens</strong> than compact JSON.</li>
+        <li><strong>Code &amp; non-English text:</strong> Rare symbols and non-Latin scripts split into smaller chunks, increasing token count per character.</li>
+      </ul>
+
+      <h3 style="margin-top:16px; font-size:0.95rem;">Interactive Tokenization Visualizer (Approximate BPE)</h3>
+      <p class="muted small" style="margin-bottom:8px;">Edit the text or switch presets to see how prose vs. JSON vs. Python code splits into tokens and impacts cost.</p>
+      <div class="pill-group" style="margin-bottom:8px;">
+        <button class="btn btn-sm preset-btn" data-preset="prose" type="button">English Prose</button>
+        <button class="btn btn-sm preset-btn" data-preset="json" type="button">Pretty JSON (Expensive)</button>
+        <button class="btn btn-sm preset-btn" data-preset="compact" type="button">Compact JSON</button>
+        <button class="btn btn-sm preset-btn" data-preset="code" type="button">Python Code</button>
+      </div>
+      <textarea id="tok-input" class="demo-input" aria-label="Text to tokenize"></textarea>
+      <div id="tok-chips" class="token-chips" style="margin-top:10px;"></div>
+      <div class="stats-row">
+        <div class="stat-box"><div class="label">Characters</div><div class="val" id="stat-chars">0</div></div>
+        <div class="stat-box"><div class="label">Est. Tokens</div><div class="val" id="stat-tokens">0</div></div>
+        <div class="stat-box"><div class="label">Chars / Token</div><div class="val" id="stat-ratio">0</div></div>
+        <div class="stat-box"><div class="label">Cost @ 1M calls ($2.50/1M)</div><div class="val" id="stat-cost">$0</div></div>
+      </div>
+    </section>
+
+    <!-- LEVEL 2: INTERMEDIATE -->
+    <section class="card">
+      <div class="section-title-row">
+        <span class="level-badge level-inter">2. Intermediate</span>
+        <h2>Context Window Limits &amp; Token Budgeting</h2>
+      </div>
+      <p>
+        The <strong>context window</strong> (e.g., <code>8K</code>, <code>32K</code>, <code>128K</code>, <code>200K</code>) is the hard ceiling for <strong>input + output combined</strong> on a single request. If <code>input_tokens + max_tokens &gt; context_window</code>, the inference server or API rejects the request with <code>400 context_length_exceeded</code>.
+      </p>
+
+      <div class="chart-wrap">
+        <div class="card-header" style="margin-bottom:4px;">
+          <strong>Interactive Context Window Budget Simulator (128K Window)</strong>
+          <span id="ctx-total-label" class="mono">0 / 128,000 tokens</span>
+        </div>
+        <div class="stacked-bar" id="ctx-bar">
+          <div class="seg seg-sys" id="seg-sys">Sys</div>
+          <div class="seg seg-rag" id="seg-rag">RAG</div>
+          <div class="seg seg-hist" id="seg-hist">Hist</div>
+          <div class="seg seg-out" id="seg-out">Out</div>
+        </div>
+        <p id="ctx-warning" class="small" style="margin:4px 0 0 0;"></p>
+
+        <div class="slider-grid">
+          <div class="slider-item">
+            <label><span>System Prompt + Tools</span><span id="val-sys" class="mono">4,000</span></label>
+            <input id="sl-sys" type="range" min="500" max="20000" step="500" value="4000" />
+          </div>
+          <div class="slider-item">
+            <label><span>RAG Retrieved Chunks</span><span id="val-rag" class="mono">24,000</span></label>
+            <input id="sl-rag" type="range" min="0" max="90000" step="2000" value="24000" />
+          </div>
+          <div class="slider-item">
+            <label><span>Chat History</span><span id="val-hist" class="mono">16,000</span></label>
+            <input id="sl-hist" type="range" min="0" max="80000" step="2000" value="16000" />
+          </div>
+          <div class="slider-item">
+            <label><span>Reserved <code>max_tokens</code> (Output)</span><span id="val-out" class="mono">4,096</span></label>
+            <input id="sl-out" type="range" min="256" max="16384" step="256" value="4096" />
+          </div>
+        </div>
+      </div>
+
+      <h3 style="margin-top:16px; font-size:0.95rem;">Tokenizer Mismatch Trap Across Providers</h3>
+      <p class="muted small">
+        OpenAI (<code>o200k_base</code>), Llama 3, Qwen, and Gemini use <strong>different tokenizers</strong>. Never hardcode one tokenizer to enforce strict limits for another model—estimate pre-flight in your AI Gateway (e.g., LiteLLM) and reconcile with actual <code>usage.prompt_tokens</code> from the response.
+      </p>
+    </section>
+
+    <!-- LEVEL 3: ADVANCED / PRODUCTION LLMOPS -->
+    <section class="card">
+      <div class="section-title-row">
+        <span class="level-badge level-adv">3. Advanced &bull; Production LLMOps</span>
+        <h2>Why Long Contexts Hurt Latency, GPU VRAM &amp; Reliability</h2>
+      </div>
+      <p>
+        Even when a model advertises a <code>128K</code> or <code>1M</code> context window, stuffing it in production creates three major platform bottlenecks:
+      </p>
+      <ul class="clean-list">
+        <li><strong>1. Prefill Latency (TTFT):</strong> Processing input tokens is compute-bound. Doubling input from 4K to 64K tokens dramatically increases <strong>Time to First Token (TTFT)</strong>.</li>
+        <li><strong>2. GPU KV-Cache Memory (Self-Hosted vLLM):</strong> Every active token in a request stores Key/Value tensors in GPU VRAM. Long contexts consume massive KV-cache, shrinking max concurrent batch size and triggering queue delays or OOMs.</li>
+        <li><strong>3. "Lost in the Middle" + Token Cost:</strong> Models attend best to the start and end of prompts; stuffing 80K of noisy RAG chunks hurts accuracy while multiplying input spend.</li>
+      </ul>
+
+      <!-- SVG Graph: KV Cache VRAM & TTFT Scaling -->
+      <div class="chart-wrap">
+        <strong style="font-size:0.9rem;">Graph: How Context Length Impacts KV-Cache VRAM &amp; Prefill TTFT (Llama-3-8B / FP16)</strong>
+        <svg viewBox="0 0 680 230" width="100%" height="auto" role="img" aria-label="Context length vs KV cache VRAM and TTFT chart" style="margin-top:10px; display:block;">
+          <!-- Axes -->
+          <line x1="60" y1="20" x2="60" y2="185" stroke="#475569" stroke-width="1.5" />
+          <line x1="60" y1="185" x2="640" y2="185" stroke="#475569" stroke-width="1.5" />
+          <!-- Grid lines -->
+          <line x1="60" y1="145" x2="640" y2="145" stroke="#26324a" stroke-dasharray="4 4" />
+          <line x1="60" y1="105" x2="640" y2="105" stroke="#26324a" stroke-dasharray="4 4" />
+          <line x1="60" y1="65" x2="640" y2="65" stroke="#26324a" stroke-dasharray="4 4" />
+          <line x1="60" y1="25" x2="640" y2="25" stroke="#26324a" stroke-dasharray="4 4" />
+
+          <!-- Bars: KV-cache VRAM per 32 concurrent requests (normalized visual) -->
+          <rect x="95"  y="175" width="38" height="10" fill="#3b82f6" rx="3" />
+          <rect x="215" y="155" width="38" height="30" fill="#3b82f6" rx="3" />
+          <rect x="335" y="115" width="38" height="70" fill="#3b82f6" rx="3" />
+          <rect x="455" y="42"  width="38" height="143" fill="#ef4444" rx="3" />
+          <rect x="575" y="22"  width="38" height="163" fill="#ef4444" rx="3" />
+
+          <!-- Line: Prefill TTFT curve -->
+          <polyline fill="none" stroke="#10b981" stroke-width="3" points="114,172 234,152 354,116 474,64 594,28" />
+          <circle cx="114" cy="172" r="4.5" fill="#10b981" />
+          <circle cx="234" cy="152" r="4.5" fill="#10b981" />
+          <circle cx="354" cy="116" r="4.5" fill="#10b981" />
+          <circle cx="474" cy="64"  r="4.5" fill="#10b981" />
+          <circle cx="594" cy="28"  r="4.5" fill="#10b981" />
+
+          <!-- X labels -->
+          <text x="114" y="205" fill="#98a6c0" font-size="11" text-anchor="middle">2K ctx</text>
+          <text x="234" y="205" fill="#98a6c0" font-size="11" text-anchor="middle">8K ctx</text>
+          <text x="354" y="205" fill="#98a6c0" font-size="11" text-anchor="middle">32K ctx</text>
+          <text x="474" y="205" fill="#98a6c0" font-size="11" text-anchor="middle">64K ctx</text>
+          <text x="594" y="205" fill="#98a6c0" font-size="11" text-anchor="middle">128K ctx</text>
+
+          <!-- Y labels -->
+          <text x="52" y="185" fill="#98a6c0" font-size="10" text-anchor="end">Low</text>
+          <text x="52" y="105" fill="#98a6c0" font-size="10" text-anchor="end">Med</text>
+          <text x="52" y="30"  fill="#98a6c0" font-size="10" text-anchor="end">High</text>
+
+          <!-- Legend -->
+          <rect x="75" y="6" width="12" height="12" fill="#3b82f6" rx="2" />
+          <text x="93" y="16" fill="#98a6c0" font-size="11">KV-Cache VRAM (Red = Concurrency Bottleneck)</text>
+          <line x1="365" y1="12" x2="385" y2="12" stroke="#10b981" stroke-width="3" />
+          <text x="392" y="16" fill="#98a6c0" font-size="11">Prefill TTFT Latency</text>
+        </svg>
+      </div>
+
+      <h3 style="margin-top:18px; font-size:0.95rem;">Production Python Guardrail: Pre-Flight Token Budgeter</h3>
+      <p class="muted small">Every AI platform service should count tokens before calling an LLM, trim RAG/history cleanly, and reserve <code>max_tokens</code>.</p>
+      <pre class="code-block"><code>import tiktoken
+
+enc = tiktoken.get_encoding("o200k_base")
+
+def fit_context_budget(
+    system_prompt: str,
+    rag_chunks: list[str],
+    context_limit: int = 128_000,
+    max_output_tokens: int = 4_096,
+) -> list[str]:
+    budget = context_limit - max_output_tokens - len(enc.encode(system_prompt))
+    selected = []
+    used = 0
+    for chunk in rag_chunks:
+        t_count = len(enc.encode(chunk))
+        if used + t_count > budget:
+            break  # Drop lowest-ranked chunks instead of crashing with 400
+        selected.append(chunk)
+        used += t_count
+    return selected</code></pre>
+    </section>
+
+    <!-- Production Checklist -->
+    <section class="card">
+      <h2>Production Platform Checklist for Tokens &amp; Context</h2>
+      <ul class="clean-list">
+        <li>Rate-limit tenants by <strong>TPM (Tokens Per Minute)</strong> and daily spend caps, not just HTTP RPM.</li>
+        <li>Always set explicit <code>max_tokens</code> per route (output tokens cost 3&ndash;5x more than input tokens).</li>
+        <li>Use <strong>Prompt Caching</strong> for static system prompts and large tool schemas.</li>
+        <li>Log <code>prompt_tokens</code>, <code>completion_tokens</code>, and <code>cached_tokens</code> in OpenTelemetry / Langfuse on every call.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "llmops_roadmap_progress_v1";
+    const THEME_KEY = "llmops_roadmap_theme_v1";
+    const TOPIC_ID = "m1-t1";
+
+    // Theme
+    const themeBtn = document.getElementById("theme-toggle");
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      themeBtn.textContent = theme === "light" ? "Dark mode" : "Light mode";
+      localStorage.setItem(THEME_KEY, theme);
+    }
+    applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+    themeBtn.addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") || "dark";
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
+
+    // Local session completion synced with main roadmap
+    const statusEl = document.getElementById("session-status");
+    const toggleBtn = document.getElementById("toggle-complete");
+
+    function loadProgress() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+      catch { return {}; }
+    }
+    function renderCompletion() {
+      const state = loadProgress();
+      const done = Boolean(state[TOPIC_ID]);
+      statusEl.textContent = done ? "Completed" : "In Progress";
+      toggleBtn.textContent = done ? "Completed (Click to Undo)" : "Mark Topic as Completed";
+      toggleBtn.classList.toggle("done", done);
+    }
+    toggleBtn.addEventListener("click", () => {
+      const state = loadProgress();
+      state[TOPIC_ID] = !state[TOPIC_ID];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderCompletion();
+    });
+    renderCompletion();
+
+    // Tokenization visualizer (approximate BPE-like chunking for teaching)
+    const PRESETS = {
+      prose: "An AI Platform Engineer operates LLM gateways, observability, and GPU inference clusters reliably at scale.",
+      json: '{\n  "service": "ai-gateway",\n  "model": "gpt-4o-mini",\n  "max_tokens": 1024,\n  "stream": true\n}',
+      compact: '{"service":"ai-gateway","model":"gpt-4o-mini","max_tokens":1024,"stream":true}',
+      code: 'async def stream_llm(prompt: str, max_tokens: int = 512):\n    return await client.responses.create(input=prompt)'
+    };
+
+    const tokInput = document.getElementById("tok-input");
+    const tokChips = document.getElementById("tok-chips");
+
+    function approxTokenize(text) {
+      if (!text) return [];
+      // Splits words, punctuation, whitespace, and long words into ~4-char subwords
+      const raw = text.match(/\s+|[A-Za-z0-9_]+|[^\sA-Za-z0-9_]/g) || [];
+      const tokens = [];
+      for (const part of raw) {
+        if (/^[A-Za-z0-9_]+$/.test(part) && part.length > 5) {
+          for (let i = 0; i < part.length; i += 4) {
+            tokens.push(part.slice(i, i + 4));
+          }
+        } else {
+          tokens.push(part);
+        }
+      }
+      return tokens;
+    }
+
+    function updateTokenizer() {
+      const text = tokInput.value;
+      const tokens = approxTokenize(text);
+      tokChips.innerHTML = tokens
+        .map((t, idx) => `<span class="tok tok-${idx % 4}">${t.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll("\n","↵\n")}</span>`)
+        .join("");
+      document.getElementById("stat-chars").textContent = String(text.length);
+      document.getElementById("stat-tokens").textContent = String(tokens.length);
+      document.getElementById("stat-ratio").textContent = tokens.length ? (text.length / tokens.length).toFixed(2) : "0";
+      const cost = (tokens.length / 1_000_000) * 2.5 * 1_000_000;
+      document.getElementById("stat-cost").textContent = `$${cost.toFixed(2)}`;
+    }
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tokInput.value = PRESETS[btn.dataset.preset];
+        updateTokenizer();
+      });
+    });
+    tokInput.addEventListener("input", updateTokenizer);
+    tokInput.value = PRESETS.prose;
+    updateTokenizer();
+
+    // Context Window Budget Simulator
+    const LIMIT = 128000;
+    const sliders = ["sys", "rag", "hist", "out"];
+    function updateContextSim() {
+      const vals = {};
+      let total = 0;
+      for (const k of sliders) {
+        vals[k] = Number(document.getElementById(`sl-${k}`).value);
+        document.getElementById(`val-${k}`).textContent = vals[k].toLocaleString();
+        total += vals[k];
+      }
+      const denom = Math.max(LIMIT, total);
+      for (const k of sliders) {
+        const pct = (vals[k] / denom) * 100;
+        const seg = document.getElementById(`seg-${k}`);
+        seg.style.width = `${pct}%`;
+        seg.classList.toggle("seg-err", total > LIMIT);
+      }
+      const label = document.getElementById("ctx-total-label");
+      const warn = document.getElementById("ctx-warning");
+      label.textContent = `${total.toLocaleString()} / ${LIMIT.toLocaleString()} tokens`;
+      if (total > LIMIT) {
+        warn.innerHTML = `<span style="color:#ef4444;font-weight:600;">Overflow by ${(total - LIMIT).toLocaleString()} tokens! Production API returns 400 context_length_exceeded.</span>`;
+      } else {
+        warn.innerHTML = `<span class="muted">${(LIMIT - total).toLocaleString()} tokens headroom remaining.</span>`;
+      }
+    }
+    sliders.forEach((k) => document.getElementById(`sl-${k}`).addEventListener("input", updateContextSim));
+    updateContextSim();
+  </script>
+</body>
+</html>
