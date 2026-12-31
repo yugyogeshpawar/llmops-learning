@@ -8,9 +8,9 @@ const MODULES = [
     tools: ["Python", "FastAPI", "Asyncio", "SSE", "JSON Schema"],
     topics: [
       { id: "m1-t1", label: "Tokens, tokenization, and context window limits", tutorialUrl: "tutorials/m1-t1-tokens-and-context.html" },
-      { id: "m1-t2", label: "Streaming responses with Server-Sent Events (SSE)" },
-      { id: "m1-t3", label: "Structured JSON outputs & function/tool calling contracts" },
-      { id: "m1-t4", label: "Latency & FinOps math: TTFT, TPOT, throughput (tok/s), input vs. output pricing" }
+      { id: "m1-t2", label: "Streaming responses with Server-Sent Events (SSE)", tutorialUrl: "tutorials/m1-t2-streaming-sse.html" },
+      { id: "m1-t3", label: "Structured JSON outputs & function/tool calling contracts", tutorialUrl: "tutorials/m1-t3-structured-json-tools.html" },
+      { id: "m1-t4", label: "Latency & FinOps math: TTFT, TPOT, throughput (tok/s), input vs. output pricing", tutorialUrl: "tutorials/m1-t4-latency-finops-math.html" }
     ],
     milestone: {
       id: "m1-ms",
@@ -25,11 +25,11 @@ const MODULES = [
     why: "The front door of every enterprise AI platform. Maps directly to API gateway and FinOps skills.",
     tools: ["LiteLLM Proxy", "Envoy AI Gateway", "Kong AI", "Redis", "PostgreSQL", "Helm"],
     topics: [
-      { id: "m2-t1", label: "Unified multi-provider API (OpenAI, Anthropic, Gemini, self-hosted vLLM)" },
-      { id: "m2-t2", label: "Virtual API keys, per-team budgets, and hard spend caps" },
-      { id: "m2-t3", label: "Token-based rate limiting (TPM / RPM) with Redis" },
-      { id: "m2-t4", label: "Fallback routing, retries, and circuit breakers across providers" },
-      { id: "m2-t5", label: "Prompt caching vs. semantic caching for cost & latency reduction" }
+      { id: "m2-t1", label: "Unified multi-provider API (OpenAI, Anthropic, Gemini, self-hosted vLLM)", tutorialUrl: "tutorials/m2-t1-unified-gateway-api.html" },
+      { id: "m2-t2", label: "Virtual API keys, per-team budgets, and hard spend caps", tutorialUrl: "tutorials/m2-t2-virtual-keys-budgets.html" },
+      { id: "m2-t3", label: "Token-based rate limiting (TPM / RPM) with Redis", tutorialUrl: "tutorials/m2-t3-rate-limiting-redis.html" },
+      { id: "m2-t4", label: "Fallback routing, retries, and circuit breakers across providers", tutorialUrl: "tutorials/m2-t4-fallback-routing-circuit-breakers.html" },
+      { id: "m2-t5", label: "Prompt caching vs. semantic caching for cost & latency reduction", tutorialUrl: "tutorials/m2-t5-prompt-vs-semantic-caching.html" }
     ],
     milestone: {
       id: "m2-ms",
@@ -44,10 +44,10 @@ const MODULES = [
     why: "Monitoring and release gates for non-deterministic AI systems—preventing silent prompt or model regressions.",
     tools: ["Langfuse", "Arize Phoenix", "OpenTelemetry", "Prometheus", "Grafana", "Promptfoo", "Ragas", "GitHub Actions"],
     topics: [
-      { id: "m3-t1", label: "OpenTelemetry GenAI spans: prompts, retrieved chunks, tool calls, cost" },
-      { id: "m3-t2", label: "Self-hosting Langfuse for trace analytics, prompt versioning, and compliance" },
-      { id: "m3-t3", label: "Eval engineering: golden datasets, faithfulness, relevance, LLM-as-a-judge" },
-      { id: "m3-t4", label: "Automated CI/CD eval gates that block regressions before deploy" }
+      { id: "m3-t1", label: "OpenTelemetry GenAI spans: prompts, retrieved chunks, tool calls, cost", tutorialUrl: "tutorials/m3-t1-otel-genai-spans.html" },
+      { id: "m3-t2", label: "Self-hosting Langfuse for trace analytics, prompt versioning, and compliance", tutorialUrl: "tutorials/m3-t2-langfuse-self-hosting.html" },
+      { id: "m3-t3", label: "Eval engineering: golden datasets, faithfulness, relevance, LLM-as-a-judge", tutorialUrl: "tutorials/m3-t3-eval-engineering.html" },
+      { id: "m3-t4", label: "Automated CI/CD eval gates that block regressions before deploy", tutorialUrl: "tutorials/m3-t4-cicd-eval-gates.html" }
     ],
     milestone: {
       id: "m3-ms",
@@ -112,7 +112,7 @@ const MODULES = [
 ];
 
 const STORAGE_KEY = "llmops_roadmap_progress_v1";
-const THEME_KEY = "llmops_roadmap_theme_v1";
+const THEME_KEY = "llmops_roadmap_theme_v2";
 
 let progressState = loadProgress();
 let activeFilter = "all";
@@ -143,12 +143,12 @@ function saveProgress() {
 
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
-  themeToggleBtn.textContent = theme === "light" ? "Dark mode" : "Light mode";
+  themeToggleBtn.textContent = theme === "dark" ? "W3Schools Light" : "Dark mode";
   localStorage.setItem(THEME_KEY, theme);
 }
 
 function initTheme() {
-  const saved = localStorage.getItem(THEME_KEY) || "dark";
+  const saved = localStorage.getItem(THEME_KEY) || "light";
   applyTheme(saved);
 }
 

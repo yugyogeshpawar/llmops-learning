@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Self-Hosting Langfuse — W3Schools Style Tutorial</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .w3-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items: start; }
+    .w3-sidebar { position: sticky; top: 78px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+    .w3-sidebar h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 10px 6px; }
+    .w3-nav { display: flex; flex-direction: column; gap: 4px; }
+    .w3-nav-btn { text-align: left; background: transparent; border: 1px solid transparent; color: var(--text); padding: 9px 10px; border-radius: 8px; font-size: 0.88rem; cursor: pointer; }
+    .w3-nav-btn:hover { background: var(--surface-2); }
+    .w3-nav-btn.active { background: var(--green); color: #fff; font-weight: 600; }
+    .lesson-pane { display: none; }
+    .lesson-pane.active { display: block; }
+    .w3-example { background: var(--surface-2); border-left: 4px solid var(--green); border-radius: 8px; padding: 14px 16px; margin: 14px 0; }
+    .w3-example h4 { margin: 0 0 8px 0; font-size: 0.92rem; color: var(--green); }
+    .w3-note { background: var(--amber-soft); border-left: 4px solid var(--amber); border-radius: 8px; padding: 12px 14px; margin: 14px 0; font-size: 0.92rem; }
+    .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .btn-green { background: var(--green); color: #fff; border-color: var(--green); font-weight: 600; }
+    .btn-green.done { background: var(--surface-2); color: var(--green); }
+    pre.code-block { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; padding-right: 68px; overflow-x: auto; font-size: 0.84rem; line-height: 1.5; margin: 8px 0 0 0; }
+    .code-wrap { position: relative; }
+    .copy-btn { position: absolute; top: 8px; right: 8px; padding: 4px 10px; font-size: 0.76rem; font-weight: 600; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
+    .copy-btn:hover { border-color: var(--green); color: var(--green); }
+    .copy-btn.copied { background: var(--green); border-color: var(--green); color: #fff; }
+    @media (max-width: 820px) { .w3-layout { grid-template-columns: 1fr; } .w3-sidebar { position: static; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">M3 &bull; T2</span>
+        <div>
+          <h1>Self-Hosting Langfuse</h1>
+          <p class="subtitle">Trace Analytics, Prompt Versioning &amp; Enterprise Compliance</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="toggle-complete" class="btn btn-green" type="button">Mark Completed</button>
+        <button id="theme-toggle" class="btn" type="button">Light mode</button>
+        <a class="btn" href="../index.html" style="text-decoration:none;">&larr; Roadmap</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="w3-layout">
+      <aside class="w3-sidebar" aria-label="Lesson navigation">
+        <h3>Lessons</h3>
+        <div class="w3-nav">
+          <button class="w3-nav-btn active" data-lesson="0">1. What Is Langfuse?</button>
+          <button class="w3-nav-btn" data-lesson="1">2. Why Self-Host It?</button>
+          <button class="w3-nav-btn" data-lesson="2">3. Wiring LiteLLM &rarr; Langfuse</button>
+          <button class="w3-nav-btn" data-lesson="3">4. Prompt Versioning</button>
+          <button class="w3-nav-btn" data-lesson="4">5. User Feedback &amp; Scores</button>
+          <button class="w3-nav-btn" data-lesson="5">6. Hands-On Lab: Langfuse UI</button>
+        </div>
+      </aside>
+
+      <div class="card" style="padding: 22px;">
+        <article class="lesson-pane active" data-lesson="0">
+          <h2>1. What Is Langfuse?</h2>
+          <p>
+            <strong>Langfuse</strong> is an open-source LLM Observability &amp; Prompt Management platform (think <em>Datadog + Git for Prompts</em>).
+          </p>
+          <ul class="clean-list">
+            <li><strong>Trace Explorer:</strong> Inspect every user prompt, RAG chunk, tool call, latency, and dollar cost in a clean UI.</li>
+            <li><strong>Prompt Versioning:</strong> Edit and roll back system prompts without redeploying your Python app.</li>
+            <li><strong>Evaluation &amp; Datasets:</strong> Collect real failed production traces into a test dataset for CI/CD evals.</li>
+          </ul>
+        </article>
+
+        <article class="lesson-pane" data-lesson="1">
+          <h2>2. Why Enterprises Self-Host Langfuse</h2>
+          <p>
+            Sending production prompts to a third-party SaaS often violates SOC2 / HIPAA / GDPR rules. Self-hosting Langfuse inside your own Kubernetes cluster or VPC keeps 100% of prompt data private.
+          </p>
+          <div class="w3-example">
+            <h4>Self-Hosted Architecture</h4>
+            <svg viewBox="0 0 660 120" width="100%" height="auto" role="img" aria-label="LiteLLM sends async traces to self-hosted Langfuse backed by Postgres" style="display:block; margin:8px 0;">
+              <defs><marker id="arrow-lf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#04AA6D" /></marker></defs>
+              <rect x="10" y="25" width="165" height="62" rx="8" fill="#ffffff" stroke="#04AA6D" stroke-width="2" />
+              <text x="92" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">LiteLLM Gateway</text>
+              <text x="92" y="70" text-anchor="middle" font-size="10" fill="#4b5563">Async Callback</text>
+              <line x1="175" y1="56" x2="235" y2="56" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow-lf)" />
+              <rect x="240" y="25" width="180" height="62" rx="8" fill="#fff4a3" stroke="#b45309" stroke-width="2" />
+              <text x="330" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Langfuse Server :3000</text>
+              <text x="330" y="70" text-anchor="middle" font-size="10" fill="#4b5563">Traces, Prompts, Scores</text>
+              <line x1="420" y1="56" x2="480" y2="56" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow-lf)" />
+              <rect x="485" y="25" width="165" height="62" rx="8" fill="#d1fae5" stroke="#04AA6D" stroke-width="2" />
+              <text x="567" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">Your VPC Storage</text>
+              <text x="567" y="70" text-anchor="middle" font-size="10" fill="#065f46">Postgres / ClickHouse</text>
+            </svg>
+          </div>
+        </article>
+
+        <article class="lesson-pane" data-lesson="2">
+          <h2>3. Wiring LiteLLM &rarr; Langfuse (Zero App Code!)</h2>
+          <p>
+            In LiteLLM <code>config.yaml</code>, enable the built-in Langfuse callback so every gateway call is traced automatically:
+          </p>
+          <div class="w3-example">
+            <h4><code>config.yaml</code> + Env Vars</h4>
+            <pre class="code-block"><code>litellm_settings:
+  success_callback: ["langfuse"]
+  failure_callback: ["langfuse"]</code></pre>
+            <pre class="code-block"><code>LANGFUSE_PUBLIC_KEY="pk-lf-..."
+LANGFUSE_SECRET_KEY="sk-lf-..."
+LANGFUSE_HOST="http://localhost:3000"</code></pre>
+          </div>
+        </article>
+
+        <article class="lesson-pane" data-lesson="3">
+          <h2>4. Prompt Versioning (Decouple Prompts from Code)</h2>
+          <p>
+            Instead of hardcoding long system prompts inside Python strings, store them in Langfuse with labels like <code>production</code> and <code>staging</code>:
+          </p>
+          <div class="w3-example">
+            <h4>Fetch Versioned Prompt at Runtime</h4>
+            <pre class="code-block"><code>from langfuse import Langfuse
+
+lf = Langfuse()
+prompt = lf.get_prompt("support-bot-system", label="production")
+compiled = prompt.compile(company="Acme Corp")</code></pre>
+          </div>
+          <div class="w3-note">
+            <strong>Platform Win:</strong> If a prompt edit hurts accuracy, you click <strong>Roll back to v4</strong> in the Langfuse UI—no Docker rebuild or K8s rollout needed!
+          </div>
+        </article>
+
+        <article class="lesson-pane" data-lesson="4">
+          <h2>5. Capturing User Feedback (Thumbs Up / Down)</h2>
+          <p>
+            Connect your chat UI's thumbs-up/down button to Langfuse Scores using the <code>trace_id</code> so you can filter for all thumbs-down traces:
+          </p>
+          <div class="w3-example">
+            <h4>Log a Score to a Trace</h4>
+            <pre class="code-block"><code>lf.score(
+    trace_id="trace-123",
+    name="user_feedback",
+    value=0,  # 1 = thumbs up, 0 = thumbs down
+    comment="Hallucinated refund policy"
+)</code></pre>
+          </div>
+        </article>
+
+        <article class="lesson-pane" data-lesson="5">
+          <h2>6. Hands-On Lab: Self-Hosted Langfuse + Local Ollama via LiteLLM</h2>
+          <p>
+            Run self-hosted <strong>Langfuse</strong> alongside <strong>LiteLLM Proxy</strong> in Docker and send traces from your local <strong>Ollama</strong> model straight into the Langfuse dashboard. Create a folder (e.g. <code>langfuse-local-lab</code>) with these three files:
+          </p>
+
+          <div class="w3-example">
+            <h4>1. <code>docker-compose.yml</code> (Postgres + Langfuse v2 + LiteLLM)</h4>
+            <pre class="code-block"><code>services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: langfuse-postgres
+    environment:
+      POSTGRES_USER: langfuse
+      POSTGRES_PASSWORD: langfuse_password
+      POSTGRES_DB: langfuse
+    volumes:
+      - langfuse_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U langfuse -d langfuse"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  langfuse:
+    image: langfuse/langfuse:2
+    container_name: langfuse-server
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://langfuse:langfuse_password@postgres:5432/langfuse
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: "my-super-secret-nextauth-key-change-me"
+      SALT: "my-super-secret-salt-change-me"
+      ENCRYPTION_KEY: "${ENCRYPTION_KEY:-a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90}"
+      TELEMETRY_ENABLED: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  litellm-postgres:
+    image: postgres:16-alpine
+    container_name: langfuse-litellm-postgres
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD: litellm_password
+      POSTGRES_DB: litellm
+    volumes:
+      - litellm_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U litellm -d litellm"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    container_name: langfuse-litellm-proxy
+    ports:
+      - "4000:4000"
+    environment:
+      LITELLM_MASTER_KEY: sk-1234-master-key
+      LITELLM_SALT_KEY: sk-1234-salt-key
+      DATABASE_URL: postgresql://litellm:litellm_password@litellm-postgres:5432/litellm
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-replace-me}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-replace-me}
+      LANGFUSE_HOST: http://langfuse:3000
+    volumes:
+      - ./litellm_config.yaml:/app/config.yaml:ro
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      litellm-postgres:
+        condition: service_healthy
+      langfuse:
+        condition: service_started
+
+volumes:
+  langfuse_postgres_data:
+  litellm_postgres_data:</code></pre>
+          </div>
+
+          <div class="w3-example">
+            <h4>2. <code>litellm_config.yaml</code> (Connect Local Ollama + Enable Langfuse Callback)</h4>
+            <pre class="code-block"><code>model_list:
+  - model_name: local-llm
+    litellm_params:
+      model: ollama/qwen3.5:9b # Replace with your local Ollama model name
+      api_base: http://host.docker.internal:11434
+    model_info:
+      input_cost_per_token: 0.000001
+      output_cost_per_token: 0.000002
+
+litellm_settings:
+  success_callback: ["langfuse"]
+  failure_callback: ["langfuse"]
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  store_model_in_db: true</code></pre>
+          </div>
+
+          <div class="w3-example">
+            <h4>3. <code>test_langfuse.py</code> (Send a Prompt &amp; Metadata to Langfuse)</h4>
+            <pre class="code-block"><code>import json
+import os
+import urllib.request
+
+LITELLM_URL = os.getenv("LITELLM_URL", "http://localhost:4000")
+LITELLM_API_KEY = os.getenv("LITELLM_MASTER_KEY", "sk-1234-master-key")
+MODEL_NAME = os.getenv("LITELLM_MODEL", "local-llm")
+
+payload = json.dumps({
+    "model": MODEL_NAME,
+    "messages": [
+        {"role": "system", "content": "You are a concise assistant."},
+        {"role": "user", "content": "Explain why local LLMs are great for privacy in two sentences."}
+    ],
+    "metadata": {
+        "trace_name": "local-ollama-chat",
+        "trace_user_id": "yogesh-local",
+        "tags": ["ollama", "self-hosted-langfuse"]
+    }
+}).encode("utf-8")
+
+req = urllib.request.Request(
+    f"{LITELLM_URL}/v1/chat/completions",
+    data=payload,
+    headers={
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {LITELLM_API_KEY}",
+    },
+    method="POST",
+)
+
+with urllib.request.urlopen(req, timeout=120) as resp:
+    result = json.loads(resp.read().decode("utf-8"))
+    print("Reply:", result["choices"][0]["message"]["content"])
+    print("Usage:", result.get("usage"))</code></pre>
+          </div>
+
+          <div class="w3-example">
+            <h4>4. Run &amp; Connect Keys</h4>
+            <pre class="code-block"><code># Step 1: Generate a 64-character hex ENCRYPTION_KEY and save it to .env
+echo "ENCRYPTION_KEY=$(openssl rand -hex 32)" &gt; .env
+
+# Step 2: Start Postgres &amp; Langfuse
+docker compose up postgres langfuse
+
+# Step 3: Open http://localhost:3000, create an account &amp; project,
+# then append your pk-lf-... and sk-lf-... keys to .env (in a new terminal):
+cat &lt;&lt; 'EOF' &gt;&gt; .env
+LANGFUSE_PUBLIC_KEY=pk-lf-your-public-key
+LANGFUSE_SECRET_KEY=sk-lf-your-secret-key
+EOF
+
+# Step 4: Start LiteLLM with the Langfuse keys and run the test script
+docker compose up litellm
+# (In another terminal)
+python3 test_langfuse.py</code></pre>
+            <p class="muted small" style="margin-top:8px;">
+              Make sure Ollama is running locally (<code>ollama serve</code>) with your model pulled. After running <code>python3 test_langfuse.py</code>, refresh <code>http://localhost:3000</code> → <strong>Traces</strong> to see the prompt, response, latency, tokens, and simulated cost.
+            </p>
+          </div>
+        </article>
+
+        <div class="pager">
+          <button id="prev-btn" class="btn" type="button">&laquo; Previous</button>
+          <span id="lesson-counter" class="mono">Lesson 1 of 6</span>
+          <button id="next-btn" class="btn btn-green" type="button">Next &raquo;</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "llmops_roadmap_progress_v1";
+    const THEME_KEY = "llmops_roadmap_theme_v2";
+    const TOPIC_ID = "m3-t2";
+    const themeBtn = document.getElementById("theme-toggle");
+    function applyTheme(t) { document.documentElement.setAttribute("data-theme", t); themeBtn.textContent = t === "dark" ? "W3Schools Light" : "Dark mode"; localStorage.setItem(THEME_KEY, t); }
+    applyTheme(localStorage.getItem(THEME_KEY) || "light");
+    themeBtn.addEventListener("click", () => applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+    const toggleBtn = document.getElementById("toggle-complete");
+    function loadProgress() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; } }
+    function renderComplete() { const done = Boolean(loadProgress()[TOPIC_ID]); toggleBtn.textContent = done ? "Completed \u2713" : "Mark Completed"; toggleBtn.classList.toggle("done", done); }
+    toggleBtn.addEventListener("click", () => { const s = loadProgress(); s[TOPIC_ID] = !s[TOPIC_ID]; localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); renderComplete(); });
+    renderComplete();
+    let currentLesson = 0;
+    const panes = document.querySelectorAll(".lesson-pane");
+    const navBtns = document.querySelectorAll(".w3-nav-btn");
+    const prevBtn = document.getElementById("prev-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const counterEl = document.getElementById("lesson-counter");
+    function showLesson(idx) {
+      currentLesson = Math.max(0, Math.min(panes.length - 1, idx));
+      panes.forEach((p, i) => p.classList.toggle("active", i === currentLesson));
+      navBtns.forEach((b, i) => b.classList.toggle("active", i === currentLesson));
+      prevBtn.disabled = currentLesson === 0;
+      nextBtn.disabled = currentLesson === panes.length - 1;
+      counterEl.textContent = `Lesson ${currentLesson + 1} of ${panes.length}`;
+    }
+    navBtns.forEach((b) => b.addEventListener("click", () => showLesson(Number(b.dataset.lesson))));
+    prevBtn.addEventListener("click", () => showLesson(currentLesson - 1));
+    nextBtn.addEventListener("click", () => showLesson(currentLesson + 1));
+    showLesson(0);
+    document.querySelectorAll("pre.code-block").forEach((pre) => {
+      const wrap = document.createElement("div"); wrap.className = "code-wrap"; pre.parentNode.insertBefore(wrap, pre); wrap.appendChild(pre);
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "copy-btn"; btn.textContent = "Copy";
+      btn.addEventListener("click", async () => { try { await navigator.clipboard.writeText(pre.innerText); } catch {} btn.textContent = "Copied \u2713"; btn.classList.add("copied"); setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("copied"); }, 1500); });
+      wrap.appendChild(btn);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unified Multi-Provider AI Gateway — W3Schools Style Tutorial</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .w3-layout {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .w3-sidebar {
+      position: sticky;
+      top: 78px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    .w3-sidebar h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 0 0 10px 6px;
+    }
+    .w3-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .w3-nav-btn {
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .w3-nav-btn:hover {
+      background: var(--surface-2);
+    }
+    .w3-nav-btn.active {
+      background: var(--green);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .lesson-pane {
+      display: none;
+    }
+    .lesson-pane.active {
+      display: block;
+    }
+
+    .w3-example {
+      background: var(--surface-2);
+      border-left: 4px solid var(--green);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin: 14px 0;
+    }
+    .w3-example h4 {
+      margin: 0 0 8px 0;
+      font-size: 0.92rem;
+      color: var(--green);
+    }
+    .w3-note {
+      background: var(--amber-soft);
+      border-left: 4px solid var(--amber);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 14px 0;
+      font-size: 0.92rem;
+    }
+
+    .pager {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .btn-green {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+      font-weight: 600;
+    }
+    .btn-green.done {
+      background: var(--surface-2);
+      color: var(--green);
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .sim-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .sim-box h5 {
+      margin: 0 0 6px 0;
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sim-output {
+      min-height: 125px;
+      padding: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
+    pre.code-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      padding-right: 68px;
+      overflow-x: auto;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      margin: 8px 0 0 0;
+    }
+    .code-wrap {
+      position: relative;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .copy-btn:hover {
+      border-color: var(--green);
+      color: var(--green);
+    }
+    .copy-btn.copied {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+
+    @media (max-width: 820px) {
+      .w3-layout { grid-template-columns: 1fr; }
+      .w3-sidebar { position: static; }
+      .sim-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">M2 &bull; T1</span>
+        <div>
+          <h1>Unified Multi-Provider AI Gateway</h1>
+          <p class="subtitle">One API for OpenAI, Anthropic, Gemini &amp; Self-Hosted vLLM</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="toggle-complete" class="btn btn-green" type="button">Mark Completed</button>
+        <button id="theme-toggle" class="btn" type="button">Light mode</button>
+        <a class="btn" href="../index.html" style="text-decoration:none;">&larr; Roadmap</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="w3-layout">
+      <!-- Left W3Schools-style Menu -->
+      <aside class="w3-sidebar" aria-label="Lesson navigation">
+        <h3>Lessons</h3>
+        <div class="w3-nav">
+          <button class="w3-nav-btn active" data-lesson="0">1. Why an AI Gateway?</button>
+          <button class="w3-nav-btn" data-lesson="1">2. Provider Translation Demo</button>
+          <button class="w3-nav-btn" data-lesson="2">3. Multi-Provider config.yaml</button>
+          <button class="w3-nav-btn" data-lesson="3">4. One Client for All Models</button>
+          <button class="w3-nav-btn" data-lesson="4">5. K8s &amp; Security Best Practices</button>
+          <button class="w3-nav-btn" data-lesson="5">6. Tracing &amp; Request Logging</button>
+          <button class="w3-nav-btn" data-lesson="6">7. Hands-On Lab: Model Aliases</button>
+        </div>
+      </aside>
+
+      <!-- Right Content Area -->
+      <div class="card" style="padding: 22px;">
+        <!-- LESSON 1 -->
+        <article class="lesson-pane active" data-lesson="0">
+          <h2>1. Why You Need an AI Gateway (LLMOps View)</h2>
+          <p>
+            In DevOps, you never let 20 microservices talk directly to the internet without an <strong>API Gateway</strong> (like Nginx or Kong). An <strong>AI Gateway</strong> (like <strong>LiteLLM Proxy</strong> or <strong>Envoy AI Gateway</strong>) is the exact same front door—built specifically for LLMs.
+          </p>
+
+          <div class="w3-example">
+            <h4>What Changes for an AI Platform / LLMOps Engineer?</h4>
+            <ul class="clean-list">
+              <li><strong>1. One API Instead of 4 SDKs:</strong> OpenAI, Anthropic, Gemini, and vLLM all use different JSON formats. With a gateway, every app speaks <strong>one standard OpenAI format</strong> (<code>/v1/chat/completions</code>).</li>
+              <li><strong>2. No Scattered API Keys:</strong> Without a gateway, 10 teams copy-paste real <code>OPENAI_API_KEY</code> secrets into 10 repos. With a gateway, only the gateway holds real vendor keys—teams get safe <strong>Virtual Keys</strong> with spend caps.</li>
+              <li><strong>3. Zero-Downtime Model Swaps:</strong> If OpenAI goes down or Gemini is 50% cheaper, you change <strong>1 line in the gateway config</strong>—no app code changes or redeployments needed.</li>
+              <li><strong>4. Central Cost, Rate Limits &amp; Logs:</strong> Every request passes through one place, so you can track spend per team, block runaway loops, and log latency automatically.</li>
+            </ul>
+          </div>
+
+          <div class="w3-note">
+            <strong>Simple Analogy:</strong> Think of the AI Gateway as a <strong>universal power adapter + electricity meter</strong>. Your apps plug into one standard socket, and the gateway handles the voltage conversion (provider APIs), circuit breaker (rate limits), and billing meter (token cost).
+          </div>
+
+          <div class="w3-example">
+            <h4>Architecture: One Front Door for All LLMs</h4>
+            <svg viewBox="0 0 660 175" width="100%" height="auto" role="img" aria-label="Multiple apps connect to AI Gateway which routes to OpenAI, Anthropic, Gemini, and vLLM" style="display:block; margin:8px 0;">
+              <defs>
+                <marker id="arrow-gw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#04AA6D" />
+                </marker>
+              </defs>
+              <!-- Apps -->
+              <rect x="10" y="20" width="135" height="38" rx="6" fill="#ffffff" stroke="#04AA6D" stroke-width="1.8" />
+              <text x="77" y="43" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Chat Service</text>
+
+              <rect x="10" y="70" width="135" height="38" rx="6" fill="#ffffff" stroke="#04AA6D" stroke-width="1.8" />
+              <text x="77" y="93" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">RAG / Agents</text>
+
+              <rect x="10" y="120" width="135" height="38" rx="6" fill="#ffffff" stroke="#04AA6D" stroke-width="1.8" />
+              <text x="77" y="143" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">CI/CD Evals</text>
+
+              <line x1="145" y1="39" x2="225" y2="85" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow-gw)" />
+              <line x1="145" y1="89" x2="225" y2="89" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow-gw)" />
+              <line x1="145" y1="139" x2="225" y2="93" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow-gw)" />
+
+              <!-- Gateway -->
+              <rect x="230" y="45" width="180" height="88" rx="10" fill="#fff4a3" stroke="#b45309" stroke-width="2" />
+              <text x="320" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">AI Gateway</text>
+              <text x="320" y="95" text-anchor="middle" font-size="10.5" fill="#4b5563">LiteLLM / Envoy AI</text>
+              <text x="320" y="114" text-anchor="middle" font-size="10" fill="#b45309">1 API &bull; Keys &bull; Routing</text>
+
+              <!-- Providers -->
+              <line x1="410" y1="68" x2="485" y2="28" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow-gw)" />
+              <line x1="410" y1="82" x2="485" y2="68" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow-gw)" />
+              <line x1="410" y1="96" x2="485" y2="108" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow-gw)" />
+              <line x1="410" y1="110" x2="485" y2="148" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow-gw)" />
+
+              <rect x="490" y="12" width="155" height="32" rx="6" fill="#d1fae5" stroke="#04AA6D" stroke-width="1.5" />
+              <text x="567" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">OpenAI (GPT-4o)</text>
+
+              <rect x="490" y="52" width="155" height="32" rx="6" fill="#d1fae5" stroke="#04AA6D" stroke-width="1.5" />
+              <text x="567" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">Anthropic (Claude)</text>
+
+              <rect x="490" y="92" width="155" height="32" rx="6" fill="#d1fae5" stroke="#04AA6D" stroke-width="1.5" />
+              <text x="567" y="112" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">Google (Gemini)</text>
+
+              <rect x="490" y="132" width="155" height="32" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" />
+              <text x="567" y="152" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">Self-Hosted vLLM</text>
+            </svg>
+          </div>
+        </article>
+
+        <!-- LESSON 2 -->
+        <article class="lesson-pane" data-lesson="1">
+          <h2>2. Interactive Provider Translation Demo</h2>
+          <p>
+            Click any provider below to see how your app sends the <strong>exact same OpenAI-format request</strong>, while the gateway translates the endpoint, headers, and payload behind the scenes:
+          </p>
+
+          <div class="w3-example">
+            <h4>Select Backend Provider</h4>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <button class="btn btn-green prov-btn" data-prov="openai" type="button">OpenAI</button>
+              <button class="btn prov-btn" data-prov="anthropic" type="button">Anthropic Claude</button>
+              <button class="btn prov-btn" data-prov="gemini" type="button">Google Gemini</button>
+              <button class="btn prov-btn" data-prov="vllm" type="button">Self-Hosted vLLM</button>
+            </div>
+            <div class="sim-grid">
+              <div class="sim-box">
+                <h5>Your App &rarr; Gateway (Never Changes)</h5>
+                <div id="gw-in-out" class="sim-output"></div>
+              </div>
+              <div class="sim-box">
+                <h5>Gateway &rarr; Upstream Provider</h5>
+                <div id="gw-up-out" class="sim-output"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- LESSON 3 -->
+        <article class="lesson-pane" data-lesson="2">
+          <h2>3. Multi-Provider <code>config.yaml</code></h2>
+          <p>
+            In LiteLLM Proxy, you map <strong>logical model aliases</strong> (like <code>fast-model</code> or <code>smart-model</code>) to actual providers.
+          </p>
+          <div class="w3-example">
+            <h4>Example: <code>config.yaml</code> with 4 Providers</h4>
+            <pre class="code-block"><code>model_list:
+  - model_name: smart-model              # Alias your apps call
+    litellm_params:
+      model: anthropic/claude-3-5-sonnet-20241022
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+  - model_name: fast-model               # Alias for cheap/fast tasks
+    litellm_params:
+      model: gemini/gemini-2.5-flash
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: private-model            # In-cluster GPU inference (zero data leaves VPC)
+    litellm_params:
+      model: hosted_vllm/meta-llama/Llama-3.1-8B-Instruct
+      api_base: http://vllm-service.ai-infra.svc.cluster.local:8000/v1
+      api_key: "EMPTY"
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY</code></pre>
+          </div>
+          <div class="w3-note">
+            <strong>Platform Superpower (Model Aliases):</strong> If OpenAI has an outage or Gemini drops prices by 50%, you update <strong>1 line in <code>config.yaml</code></strong> and reload the gateway&mdash;zero app code changes required!
+          </div>
+        </article>
+
+        <!-- LESSON 4 -->
+        <article class="lesson-pane" data-lesson="3">
+          <h2>4. Calling All Providers with One Python Client</h2>
+          <p>
+            Your developers only need the standard <code>openai</code> Python SDK (or <code>httpx</code>) pointed at your gateway URL.
+          </p>
+          <div class="w3-example">
+            <h4>Same Code, Any Provider</h4>
+            <pre class="code-block"><code>from openai import OpenAI
+
+# Point the standard OpenAI client at your AI Gateway:
+client = OpenAI(
+    base_url="http://localhost:4000/v1",
+    api_key="sk-team-virtual-key",
+)
+
+# 1. Calls Anthropic Claude via alias:
+r1 = client.chat.completions.create(
+    model="smart-model",
+    messages=[{"role": "user", "content": "Review this Terraform plan."}],
+)
+
+# 2. Calls self-hosted vLLM on Kubernetes via alias:
+r2 = client.chat.completions.create(
+    model="private-model",
+    messages=[{"role": "user", "content": "Summarize internal incident #42."}],
+)</code></pre>
+          </div>
+        </article>
+
+        <!-- LESSON 5 -->
+        <article class="lesson-pane" data-lesson="4">
+          <h2>5. K8s &amp; Security Best Practices</h2>
+          <p>
+            When deploying the AI Gateway to Kubernetes (Helm), follow these three production rules:
+          </p>
+          <ul class="clean-list">
+            <li><strong>1. Centralize Vendor Secrets:</strong> Only the gateway pod reads <code>OPENAI_API_KEY</code> / <code>ANTHROPIC_API_KEY</code> from a Kubernetes <code>Secret</code> (or External Secrets Operator). App pods only get scoped Virtual Keys.</li>
+            <li><strong>2. Wire Readiness Probes:</strong> Point K8s <code>readinessProbe</code> to <code>/health/readiness</code> so traffic only hits pods connected to Postgres/Redis.</li>
+            <li><strong>3. Separate Public vs. Private Aliases:</strong> Label internal vLLM models clearly (e.g. <code>private-model</code>) so PII/regulated workloads never accidentally route to external cloud APIs.</li>
+          </ul>
+        </article>
+
+        <!-- LESSON 6 -->
+        <article class="lesson-pane" data-lesson="5">
+          <h2>6. Basic Tracing &amp; Request Logging</h2>
+          <p>
+            Because every LLM call passes through the AI Gateway, you get <strong>centralized audit logs and tracing</strong> for free—without asking app developers to add logging code in every service.
+          </p>
+          <div class="w3-example">
+            <h4>What the Gateway Logs on Every Request</h4>
+            <pre class="code-block"><code>{
+  "request_id": "chatcmpl-9f2a1c",
+  "team": "checkout-team",
+  "model_alias": "fast-model",
+  "upstream_provider": "gemini/gemini-2.5-flash",
+  "prompt_tokens": 420,
+  "completion_tokens": 115,
+  "cost_usd": 0.00018,
+  "latency_ms": 640,
+  "status": 200
+}</code></pre>
+            <ul class="clean-list" style="margin-top:8px;">
+              <li><strong>FinOps &amp; Chargeback:</strong> Answer <em>"Which team spent $2,000 yesterday?"</em> in 5 seconds.</li>
+              <li><strong>Debugging:</strong> Spot which provider is throwing <code>429</code> rate limits or slow <code>latency_ms</code> spikes.</li>
+              <li><strong>Observability Bridge (Module 3):</strong> In LiteLLM, adding <code>callbacks: ["langfuse"]</code> or <code>["otel"]</code> forwards these traces straight to Langfuse, Jaeger, or Grafana.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- LESSON 7 -->
+        <article class="lesson-pane" data-lesson="6">
+          <h2>7. Hands-On Lab: Model Aliases on Local LiteLLM</h2>
+          <p>
+            Let's practice model aliasing locally by mapping two logical aliases (<code>fast-local</code> and <code>private-local</code>) in your <code>config.yaml</code>.
+          </p>
+
+          <div class="w3-example">
+            <h4>Step 1: Add Multiple Aliases in <code>config.yaml</code></h4>
+            <pre class="code-block"><code>model_list:
+  - model_name: fast-local
+    litellm_params:
+      model: ollama_chat/llama3.2
+      api_base: http://host.docker.internal:11434
+
+  - model_name: private-local
+    litellm_params:
+      model: ollama_chat/llama3.2
+      api_base: http://host.docker.internal:11434
+
+general_settings:
+  master_key: sk-admin-local-1234</code></pre>
+            <pre class="code-block"><code>docker compose restart litellm</code></pre>
+          </div>
+
+          <div class="w3-example">
+            <h4>Step 2: List Available Models &amp; Test Both Aliases</h4>
+            <pre class="code-block"><code># See all aliases exposed by your gateway
+curl -s http://localhost:4000/v1/models \
+  -H "Authorization: Bearer sk-admin-local-1234"
+
+# Call using "private-local" alias
+curl -s -X POST http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer sk-admin-local-1234" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"private-local","messages":[{"role":"user","content":"Say hello in 5 words."}]}'</code></pre>
+            <p class="muted small" style="margin-top:8px;"><strong>Expected Output:</strong> <code>/v1/models</code> lists both <code>fast-local</code> and <code>private-local</code>, and the chat request succeeds without your app knowing Ollama is behind it.</p>
+          </div>
+        </article>
+
+        <!-- W3Schools Previous / Next Buttons -->
+        <div class="pager">
+          <button id="prev-btn" class="btn" type="button">&laquo; Previous</button>
+          <span id="lesson-counter" class="mono">Lesson 1 of 7</span>
+          <button id="next-btn" class="btn btn-green" type="button">Next &raquo;</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "llmops_roadmap_progress_v1";
+    const THEME_KEY = "llmops_roadmap_theme_v2";
+    const TOPIC_ID = "m2-t1";
+
+    // Theme (default: W3Schools light)
+    const themeBtn = document.getElementById("theme-toggle");
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      themeBtn.textContent = t === "dark" ? "W3Schools Light" : "Dark mode";
+      localStorage.setItem(THEME_KEY, t);
+    }
+    applyTheme(localStorage.getItem(THEME_KEY) || "light");
+    themeBtn.addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") || "light";
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
+
+    // Completion sync
+    const toggleBtn = document.getElementById("toggle-complete");
+    function loadProgress() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; }
+    }
+    function renderComplete() {
+      const done = Boolean(loadProgress()[TOPIC_ID]);
+      toggleBtn.textContent = done ? "Completed \u2713" : "Mark Completed";
+      toggleBtn.classList.toggle("done", done);
+    }
+    toggleBtn.addEventListener("click", () => {
+      const s = loadProgress();
+      s[TOPIC_ID] = !s[TOPIC_ID];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+      renderComplete();
+    });
+    renderComplete();
+
+    // W3Schools Lesson Navigation
+    let currentLesson = 0;
+    const panes = document.querySelectorAll(".lesson-pane");
+    const navBtns = document.querySelectorAll(".w3-nav-btn");
+    const prevBtn = document.getElementById("prev-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const counterEl = document.getElementById("lesson-counter");
+
+    function showLesson(idx) {
+      currentLesson = Math.max(0, Math.min(panes.length - 1, idx));
+      panes.forEach((p, i) => p.classList.toggle("active", i === currentLesson));
+      navBtns.forEach((b, i) => b.classList.toggle("active", i === currentLesson));
+      prevBtn.disabled = currentLesson === 0;
+      nextBtn.disabled = currentLesson === panes.length - 1;
+      counterEl.textContent = `Lesson ${currentLesson + 1} of ${panes.length}`;
+    }
+    navBtns.forEach((b) => b.addEventListener("click", () => showLesson(Number(b.dataset.lesson))));
+    prevBtn.addEventListener("click", () => showLesson(currentLesson - 1));
+    nextBtn.addEventListener("click", () => showLesson(currentLesson + 1));
+    showLesson(0);
+
+    // Lesson 2: Provider Translation Simulator
+    const PROV_DATA = {
+      openai: {
+        alias: "flagship-model",
+        upstream: "POST https://api.openai.com/v1/chat/completions\nHeader: Authorization: Bearer $OPENAI_API_KEY\nModel: gpt-4o"
+      },
+      anthropic: {
+        alias: "smart-model",
+        upstream: "POST https://api.anthropic.com/v1/messages\nHeader: x-api-key: $ANTHROPIC_API_KEY\nTranslates OpenAI messages -> Anthropic format!"
+      },
+      gemini: {
+        alias: "fast-model",
+        upstream: "POST https://generativelanguage.googleapis.com/...\nHeader: x-goog-api-key: $GEMINI_API_KEY\nModel: gemini-2.5-flash"
+      },
+      vllm: {
+        alias: "private-model",
+        upstream: "POST http://vllm-svc.ai-infra.svc:8000/v1/chat/completions\nModel: meta-llama/Llama-3.1-8B-Instruct\nRuns 100% inside your K8s cluster!"
+      }
+    };
+    function showProv(key) {
+      const p = PROV_DATA[key];
+      document.getElementById("gw-in-out").textContent =
+        `POST http://gateway:4000/v1/chat/completions\nAuthorization: Bearer sk-team-key\n{\n  "model": "${p.alias}",\n  "messages": [{"role": "user", "content": "Hi"}]\n}`;
+      document.getElementById("gw-up-out").textContent = p.upstream;
+      document.querySelectorAll(".prov-btn").forEach((b) => {
+        b.classList.toggle("btn-green", b.dataset.prov === key);
+      });
+    }
+    document.querySelectorAll(".prov-btn").forEach((b) => {
+      b.addEventListener("click", () => showProv(b.dataset.prov));
+    });
+    showProv("openai");
+
+    // Add Copy button to every code block
+    document.querySelectorAll("pre.code-block").forEach((pre) => {
+      const wrap = document.createElement("div");
+      wrap.className = "code-wrap";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "copy-btn";
+      btn.textContent = "Copy";
+      btn.addEventListener("click", async () => {
+        const text = pre.innerText;
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        btn.textContent = "Copied \u2713";
+        btn.classList.add("copied");
+        setTimeout(() => {
+          btn.textContent = "Copy";
+          btn.classList.remove("copied");
+        }, 1500);
+      });
+      wrap.appendChild(btn);
+    });
+  </script>
+</body>
+</html>

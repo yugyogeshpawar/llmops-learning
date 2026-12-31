@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prompt Caching vs. Semantic Caching — W3Schools Style Tutorial</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .w3-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items: start; }
+    .w3-sidebar { position: sticky; top: 78px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+    .w3-sidebar h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 10px 6px; }
+    .w3-nav { display: flex; flex-direction: column; gap: 4px; }
+    .w3-nav-btn { text-align: left; background: transparent; border: 1px solid transparent; color: var(--text); padding: 9px 10px; border-radius: 8px; font-size: 0.88rem; cursor: pointer; }
+    .w3-nav-btn:hover { background: var(--surface-2); }
+    .w3-nav-btn.active { background: var(--green); color: #fff; font-weight: 600; }
+    .lesson-pane { display: none; }
+    .lesson-pane.active { display: block; }
+    .w3-example { background: var(--surface-2); border-left: 4px solid var(--green); border-radius: 8px; padding: 14px 16px; margin: 14px 0; }
+    .w3-example h4 { margin: 0 0 8px 0; font-size: 0.92rem; color: var(--green); }
+    .w3-note { background: var(--amber-soft); border-left: 4px solid var(--amber); border-radius: 8px; padding: 12px 14px; margin: 14px 0; font-size: 0.92rem; }
+    .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .btn-green { background: var(--green); color: #fff; border-color: var(--green); font-weight: 600; }
+    .btn-green.done { background: var(--surface-2); color: var(--green); }
+    .stats-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+    .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .stat-box .label { font-size: 0.75rem; color: var(--muted); }
+    .stat-box .val { font-size: 1.05rem; font-weight: 700; font-family: ui-monospace, monospace; margin-top: 2px; }
+    .slider-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+    .slider-item label { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 4px; }
+    .slider-item input[type="range"] { width: 100%; accent-color: var(--green); }
+    table.w3-table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 0.88rem; }
+    table.w3-table th, table.w3-table td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    table.w3-table th { background: var(--surface); font-weight: 700; }
+    pre.code-block { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; padding-right: 68px; overflow-x: auto; font-size: 0.84rem; line-height: 1.5; margin: 8px 0 0 0; }
+    .code-wrap { position: relative; }
+    .copy-btn { position: absolute; top: 8px; right: 8px; padding: 4px 10px; font-size: 0.76rem; font-weight: 600; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
+    .copy-btn:hover { border-color: var(--green); color: var(--green); }
+    .copy-btn.copied { background: var(--green); border-color: var(--green); color: #fff; }
+    @media (max-width: 820px) { .w3-layout { grid-template-columns: 1fr; } .w3-sidebar { position: static; } .stats-row, .slider-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">M2 &bull; T5</span>
+        <div>
+          <h1>Prompt Caching vs. Semantic Caching</h1>
+          <p class="subtitle">Cutting LLM Latency &amp; Monthly Spend by 50&ndash;90%</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="toggle-complete" class="btn btn-green" type="button">Mark Completed</button>
+        <button id="theme-toggle" class="btn" type="button">Light mode</button>
+        <a class="btn" href="../index.html" style="text-decoration:none;">&larr; Roadmap</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="w3-layout">
+      <aside class="w3-sidebar" aria-label="Lesson navigation">
+        <h3>Lessons</h3>
+        <div class="w3-nav">
+          <button class="w3-nav-btn active" data-lesson="0">1. Two Types of Caching</button>
+          <button class="w3-nav-btn" data-lesson="1">2. Cache Savings Calculator</button>
+          <button class="w3-nav-btn" data-lesson="2">3. Prompt Caching (KV Reuse)</button>
+          <button class="w3-nav-btn" data-lesson="3">4. Semantic Caching (Redis)</button>
+          <button class="w3-nav-btn" data-lesson="4">5. When NOT to Cache</button>
+          <button class="w3-nav-btn" data-lesson="5">6. Hands-On Lab: Redis Cache</button>
+        </div>
+      </aside>
+
+      <div class="card" style="padding: 22px;">
+        <!-- LESSON 1 -->
+        <article class="lesson-pane active" data-lesson="0">
+          <h2>1. Prompt Caching vs. Semantic Caching</h2>
+          <p>
+            LLM platforms use <strong>two completely different</strong> caching layers to save money and cut latency:
+          </p>
+          <table class="w3-table">
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th>Prompt Caching (Prefix KV-Cache)</th>
+                <th>Semantic Caching (Gateway)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Where it lives</strong></td>
+                <td>Inside the LLM provider / vLLM GPU</td>
+                <td>Inside your AI Gateway (LiteLLM + Redis)</td>
+              </tr>
+              <tr>
+                <td><strong>What it caches</strong></td>
+                <td>The <em>shared prefix</em> (System Prompt + Tools + Docs)</td>
+                <td>The <em>entire final answer</em> for similar questions</td>
+              </tr>
+              <tr>
+                <td><strong>Still calls LLM?</strong></td>
+                <td>Yes (skips Prefill for cached prefix; 50&ndash;90% cheaper input)</td>
+                <td><strong>No!</strong> Returns cached answer in ~15 ms ($0.00)</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="w3-note">
+            <strong>Simple Rule:</strong> Use <strong>Prompt Caching</strong> for long system prompts/docs where every user question is unique. Use <strong>Semantic Caching</strong> for FAQs where thousands of users ask the same question in slightly different words.
+          </div>
+        </article>
+
+        <!-- LESSON 2 -->
+        <article class="lesson-pane" data-lesson="1">
+          <h2>2. Interactive Cache Savings Calculator</h2>
+          <p>
+            See how much a <strong>Semantic Cache Hit Rate</strong> saves on a $3,000/month LLM bill:
+          </p>
+          <div class="w3-example">
+            <h4>Estimate Monthly Savings</h4>
+            <div class="slider-grid">
+              <div class="slider-item">
+                <label><span>Monthly Spend Without Cache</span><strong id="lbl-c-spend">$3,000</strong></label>
+                <input id="sl-c-spend" type="range" min="500" max="20000" step="500" value="3000" />
+              </div>
+              <div class="slider-item">
+                <label><span>Semantic Cache Hit Rate</span><strong id="lbl-c-hit">35%</strong></label>
+                <input id="sl-c-hit" type="range" min="0" max="80" step="5" value="35" />
+              </div>
+            </div>
+            <div class="stats-row">
+              <div class="stat-box"><div class="label">New Monthly Bill</div><div class="val" id="res-c-new">$1,950</div></div>
+              <div class="stat-box"><div class="label">Monthly Saved</div><div class="val" id="res-c-saved" style="color:var(--green);">$1,050</div></div>
+              <div class="stat-box"><div class="label">Cache Hit Latency</div><div class="val">~15 ms</div></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- LESSON 3 -->
+        <article class="lesson-pane" data-lesson="2">
+          <h2>3. Prompt Caching (Static Prefix First!)</h2>
+          <p>
+            OpenAI, Anthropic, Gemini, and vLLM (<code>--enable-prefix-caching</code>) automatically cache the <strong>beginning (prefix)</strong> of your prompt if it stays byte-for-byte identical.
+          </p>
+          <div class="w3-example">
+            <h4>Golden Rule of Prompt Ordering</h4>
+            <pre class="code-block"><code># GOOD (Cache HIT on System + Tools + Static Docs!)
+[1. Static System Prompt]     &lt;-- Never changes
+[2. Static Tool Definitions]  &lt;-- Never changes
+[3. Static Policy Document]   &lt;-- Cached in GPU KV-Cache!
+[4. Dynamic User Question]    &lt;-- Put dynamic data LAST!
+
+# BAD (Cache MISS every single request!)
+[1. Current Timestamp: 13:05:22]  &lt;-- Breaks prefix match!
+[2. Static System Prompt]</code></pre>
+          </div>
+        </article>
+
+        <!-- LESSON 4 -->
+        <article class="lesson-pane" data-lesson="3">
+          <h2>4. Semantic Caching (Exact vs. Meaning Match)</h2>
+          <p>
+            Normal Redis caching only matches <em>exact</em> strings (<code>"reset password"</code> != <code>"how do I reset my password?"</code>).
+          </p>
+          <p>
+            <strong>Semantic Caching</strong> turns the prompt into an embedding vector and checks Redis Vector Search: if a previous question has <strong>similarity &ge; 0.90</strong> (e.g. 90%+ same meaning), LiteLLM returns the cached answer instantly!
+          </p>
+          <div class="w3-example">
+            <h4>LiteLLM <code>config.yaml</code> Caching Setup</h4>
+            <pre class="code-block"><code>litellm_settings:
+  cache: true
+  cache_params:
+    type: redis            # Exact match cache (or "redis-semantic" with vector index)
+    host: redis
+    port: 6379
+    ttl: 3600              # Expire cached answers after 1 hour</code></pre>
+          </div>
+        </article>
+
+        <!-- LESSON 5 -->
+        <article class="lesson-pane" data-lesson="4">
+          <h2>5. When NOT to Cache (Critical Safety Rules)</h2>
+          <ul class="clean-list">
+            <li><strong>1. Personalized / Private Data:</strong> Never share a semantic cache across users for prompts like <em>"Show my account balance"</em>—User B could get User A's cached answer!</li>
+            <li><strong>2. Real-Time / Time-Sensitive Queries:</strong> Disable caching for <em>"What is the current pod status?"</em> or set a short <code>ttl</code>.</li>
+            <li><strong>3. High Temperature (Creative Writing):</strong> If a user asks for varied brainstorming, bypass cache with <code>cache: {"no-cache": true}</code>.</li>
+          </ul>
+        </article>
+
+        <!-- LESSON 6 -->
+        <article class="lesson-pane" data-lesson="5">
+          <h2>6. Hands-On Lab: Enable Redis Caching in LiteLLM</h2>
+          <p>
+            Enable Redis caching in your local <code>~/litellm-lab/config.yaml</code> and measure the speed difference between a Cache Miss and a Cache Hit!
+          </p>
+          <div class="w3-example">
+            <h4>Step 1: Add <code>cache: true</code> to <code>config.yaml</code></h4>
+            <pre class="code-block"><code>litellm_settings:
+  cache: true
+  cache_params:
+    type: redis
+    host: redis
+    port: 6379
+    ttl: 600</code></pre>
+            <pre class="code-block"><code>docker compose restart litellm</code></pre>
+          </div>
+          <div class="w3-example">
+            <h4>Step 2: Run the Same Prompt Twice &amp; Compare Speed</h4>
+            <pre class="code-block"><code># Call 1 (Cache MISS - hits Ollama, takes ~1-3s)
+time curl -s -X POST http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer sk-admin-local-1234" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"my-local-llm","messages":[{"role":"user","content":"What is a Kubernetes Pod in 1 sentence?"}]}'
+
+# Call 2 (Cache HIT - served from Redis in ~15ms!)
+time curl -s -X POST http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer sk-admin-local-1234" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"my-local-llm","messages":[{"role":"user","content":"What is a Kubernetes Pod in 1 sentence?"}]}'</code></pre>
+            <p class="muted small" style="margin-top:8px;"><strong>Expected Output:</strong> Call 2 returns the exact same answer in milliseconds without touching Ollama!</p>
+          </div>
+        </article>
+
+        <div class="pager">
+          <button id="prev-btn" class="btn" type="button">&laquo; Previous</button>
+          <span id="lesson-counter" class="mono">Lesson 1 of 6</span>
+          <button id="next-btn" class="btn btn-green" type="button">Next &raquo;</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "llmops_roadmap_progress_v1";
+    const THEME_KEY = "llmops_roadmap_theme_v2";
+    const TOPIC_ID = "m2-t5";
+
+    const themeBtn = document.getElementById("theme-toggle");
+    function applyTheme(t) { document.documentElement.setAttribute("data-theme", t); themeBtn.textContent = t === "dark" ? "W3Schools Light" : "Dark mode"; localStorage.setItem(THEME_KEY, t); }
+    applyTheme(localStorage.getItem(THEME_KEY) || "light");
+    themeBtn.addEventListener("click", () => applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+
+    const toggleBtn = document.getElementById("toggle-complete");
+    function loadProgress() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; } }
+    function renderComplete() {
+      const done = Boolean(loadProgress()[TOPIC_ID]);
+      toggleBtn.textContent = done ? "Completed \u2713" : "Mark Completed";
+      toggleBtn.classList.toggle("done", done);
+    }
+    toggleBtn.addEventListener("click", () => { const s = loadProgress(); s[TOPIC_ID] = !s[TOPIC_ID]; localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); renderComplete(); });
+    renderComplete();
+
+    let currentLesson = 0;
+    const panes = document.querySelectorAll(".lesson-pane");
+    const navBtns = document.querySelectorAll(".w3-nav-btn");
+    const prevBtn = document.getElementById("prev-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const counterEl = document.getElementById("lesson-counter");
+    function showLesson(idx) {
+      currentLesson = Math.max(0, Math.min(panes.length - 1, idx));
+      panes.forEach((p, i) => p.classList.toggle("active", i === currentLesson));
+      navBtns.forEach((b, i) => b.classList.toggle("active", i === currentLesson));
+      prevBtn.disabled = currentLesson === 0;
+      nextBtn.disabled = currentLesson === panes.length - 1;
+      counterEl.textContent = `Lesson ${currentLesson + 1} of ${panes.length}`;
+    }
+    navBtns.forEach((b) => b.addEventListener("click", () => showLesson(Number(b.dataset.lesson))));
+    prevBtn.addEventListener("click", () => showLesson(currentLesson - 1));
+    nextBtn.addEventListener("click", () => showLesson(currentLesson + 1));
+    showLesson(0);
+
+    const slSpend = document.getElementById("sl-c-spend");
+    const slHit = document.getElementById("sl-c-hit");
+    function updateCacheCalc() {
+      const spend = Number(slSpend.value);
+      const hit = Number(slHit.value);
+      const saved = Math.round(spend * (hit / 100));
+      document.getElementById("lbl-c-spend").textContent = `$${spend.toLocaleString()}`;
+      document.getElementById("lbl-c-hit").textContent = `${hit}%`;
+      document.getElementById("res-c-new").textContent = `$${(spend - saved).toLocaleString()}`;
+      document.getElementById("res-c-saved").textContent = `$${saved.toLocaleString()}`;
+    }
+    [slSpend, slHit].forEach((el) => el.addEventListener("input", updateCacheCalc));
+    updateCacheCalc();
+
+    document.querySelectorAll("pre.code-block").forEach((pre) => {
+      const wrap = document.createElement("div"); wrap.className = "code-wrap"; pre.parentNode.insertBefore(wrap, pre); wrap.appendChild(pre);
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "copy-btn"; btn.textContent = "Copy";
+      btn.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(pre.innerText); } catch {}
+        btn.textContent = "Copied \u2713"; btn.classList.add("copied");
+        setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("copied"); }, 1500);
+      });
+      wrap.appendChild(btn);
+    });
+  </script>
+</body>
+</html>

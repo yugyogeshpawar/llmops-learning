@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Streaming Responses with SSE — W3Schools Style Tutorial</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .w3-layout {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .w3-sidebar {
+      position: sticky;
+      top: 78px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    .w3-sidebar h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 0 0 10px 6px;
+    }
+    .w3-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .w3-nav-btn {
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .w3-nav-btn:hover {
+      background: var(--surface-2);
+    }
+    .w3-nav-btn.active {
+      background: var(--green);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .lesson-pane {
+      display: none;
+    }
+    .lesson-pane.active {
+      display: block;
+    }
+
+    .w3-example {
+      background: var(--surface-2);
+      border-left: 4px solid var(--green);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin: 14px 0;
+    }
+    .w3-example h4 {
+      margin: 0 0 8px 0;
+      font-size: 0.92rem;
+      color: var(--green);
+    }
+    .w3-note {
+      background: var(--amber-soft);
+      border-left: 4px solid var(--amber);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 14px 0;
+      font-size: 0.92rem;
+    }
+
+    .pager {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .btn-green {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+      font-weight: 600;
+    }
+    .btn-green.done {
+      background: var(--surface-2);
+      color: var(--green);
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .sim-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .sim-box h5 {
+      margin: 0 0 6px 0;
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sim-output {
+      min-height: 92px;
+      padding: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .sim-meta {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: ui-monospace, monospace;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .stat-box .label { font-size: 0.75rem; color: var(--muted); }
+    .stat-box .val { font-size: 1.05rem; font-weight: 700; font-family: ui-monospace, monospace; margin-top: 2px; }
+
+    .sse-wire {
+      max-height: 190px;
+      overflow-y: auto;
+      padding: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+    .sse-frame {
+      padding: 3px 6px;
+      border-radius: 4px;
+      margin-bottom: 4px;
+      background: var(--surface-2);
+      border-left: 3px solid var(--green);
+    }
+    .sse-frame.done-frame {
+      border-left-color: #f59e0b;
+      font-weight: 700;
+    }
+
+    pre.code-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      padding-right: 68px;
+      overflow-x: auto;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      margin: 8px 0 0 0;
+    }
+    .code-wrap {
+      position: relative;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .copy-btn:hover {
+      border-color: var(--green);
+      color: var(--green);
+    }
+    .copy-btn.copied {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+
+    @media (max-width: 820px) {
+      .w3-layout { grid-template-columns: 1fr; }
+      .w3-sidebar { position: static; }
+      .stats-row, .sim-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">M1 &bull; T2</span>
+        <div>
+          <h1>Streaming Responses with SSE</h1>
+          <p class="subtitle">Simple Step-by-Step Guide (Basic &rarr; Production)</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="toggle-complete" class="btn btn-green" type="button">Mark Completed</button>
+        <button id="theme-toggle" class="btn" type="button">Light mode</button>
+        <a class="btn" href="../index.html" style="text-decoration:none;">&larr; Roadmap</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="w3-layout">
+      <!-- Left W3Schools-style Menu -->
+      <aside class="w3-sidebar" aria-label="Lesson navigation">
+        <h3>Lessons</h3>
+        <div class="w3-nav">
+          <button class="w3-nav-btn active" data-lesson="0">1. Why Stream Responses?</button>
+          <button class="w3-nav-btn" data-lesson="1">2. How SSE Works</button>
+          <button class="w3-nav-btn" data-lesson="2">3. FastAPI SSE Server</button>
+          <button class="w3-nav-btn" data-lesson="3">4. Client &amp; curl Consumption</button>
+          <button class="w3-nav-btn" data-lesson="4">5. Production Pitfalls</button>
+          <button class="w3-nav-btn" data-lesson="5">6. Hands-On Lab: LiteLLM SSE</button>
+        </div>
+      </aside>
+
+      <!-- Right Content Area -->
+      <div class="card" style="padding: 22px;">
+        <!-- LESSON 1 -->
+        <article class="lesson-pane active" data-lesson="0">
+          <h2>1. Why Stream LLM Responses?</h2>
+          <p>
+            LLMs generate text <strong>one token at a time</strong>. A 400-token answer can take <strong>8 to 15 seconds</strong> to finish.
+          </p>
+          <ul class="clean-list">
+            <li><strong>Without streaming:</strong> Your API waits until the very last token is generated, then sends one big JSON response. The user stares at a blank spinner for 10+ seconds.</li>
+            <li><strong>With streaming (SSE):</strong> Your API sends each token to the user as soon as the model produces it. The user sees the first word in ~300 ms (<strong>Time to First Token / TTFT</strong>).</li>
+          </ul>
+
+          <div class="w3-example">
+            <h4>Visual Comparison: Batch HTTP vs. Streaming (SSE)</h4>
+            <svg viewBox="0 0 660 155" width="100%" height="auto" role="img" aria-label="Batch HTTP vs Streaming SSE timeline" style="display:block; margin:8px 0;">
+              <defs>
+                <marker id="arrow-sse" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#04AA6D" />
+                </marker>
+              </defs>
+              <!-- Row 1: Batch -->
+              <text x="10" y="28" font-size="12" font-weight="700" fill="#111827">Batch (stream: false)</text>
+              <rect x="170" y="12" width="380" height="26" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5" />
+              <text x="360" y="29" text-anchor="middle" font-size="11" fill="#991b1b">User waits 10s staring at spinner...</text>
+              <rect x="556" y="12" width="90" height="26" rx="6" fill="#10b981" />
+              <text x="601" y="29" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">Full JSON</text>
+
+              <!-- Row 2: Streaming -->
+              <text x="10" y="92" font-size="12" font-weight="700" fill="#111827">Streaming (stream: true)</text>
+              <rect x="170" y="76" width="55" height="26" rx="6" fill="#fff4a3" stroke="#b45309" stroke-width="1.5" />
+              <text x="197" y="93" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111827">TTFT</text>
+              <rect x="232" y="76" width="60" height="26" rx="6" fill="#04AA6D" />
+              <text x="262" y="93" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">tok 1</text>
+              <rect x="298" y="76" width="60" height="26" rx="6" fill="#04AA6D" />
+              <text x="328" y="93" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">tok 2</text>
+              <rect x="364" y="76" width="60" height="26" rx="6" fill="#04AA6D" />
+              <text x="394" y="93" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">tok 3</text>
+              <rect x="430" y="76" width="120" height="26" rx="6" fill="#d1fae5" stroke="#04AA6D" stroke-width="1.5" />
+              <text x="490" y="93" text-anchor="middle" font-size="10.5" fill="#065f46">...more tokens...</text>
+              <rect x="556" y="76" width="90" height="26" rx="6" fill="#f59e0b" />
+              <text x="601" y="93" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">[DONE]</text>
+
+              <text x="170" y="135" font-size="11" fill="#4b5563">0s</text>
+              <text x="225" y="135" font-size="11" fill="#b45309" font-weight="700">0.3s (First word visible!)</text>
+              <text x="590" y="135" font-size="11" fill="#4b5563">10.0s</text>
+            </svg>
+          </div>
+
+          <div class="w3-example">
+            <h4>Try It: Non-Streaming vs. Streaming Simulator</h4>
+            <p class="muted small">Click <strong>Run Comparison</strong> to watch how the exact same 2.5-second LLM response feels to a user:</p>
+            <button id="sim-run-btn" class="btn btn-green" type="button" style="margin-bottom:8px;">Run Comparison</button>
+            <div class="sim-grid">
+              <div class="sim-box">
+                <h5><span>Batch (<code>stream: false</code>)</span><span id="batch-badge" class="muted">Idle</span></h5>
+                <div id="batch-out" class="sim-output"></div>
+                <div id="batch-meta" class="sim-meta">TTFT: — | Total: —</div>
+              </div>
+              <div class="sim-box">
+                <h5><span>Streaming (<code>stream: true</code>)</span><span id="stream-badge" class="muted">Idle</span></h5>
+                <div id="stream-out" class="sim-output"></div>
+                <div id="stream-meta" class="sim-meta">TTFT: — | Total: —</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="w3-note">
+            <strong>Platform Rule:</strong> Streaming does <em>not</em> make total generation faster, but it cuts <strong>perceived wait time</strong> by 90%+ and prevents API Gateway / load balancer timeouts on long answers.
+          </div>
+        </article>
+
+        <!-- LESSON 2 -->
+        <article class="lesson-pane" data-lesson="1">
+          <h2>2. How SSE Works (<code>text/event-stream</code>)</h2>
+          <p>
+            <strong>Server-Sent Events (SSE)</strong> is a standard HTTP feature where the server keeps a single HTTP response open and pushes small text messages to the client over time.
+          </p>
+          <ul class="clean-list">
+            <li><strong>One-way (Server &rarr; Client):</strong> Perfect for LLM text generation (unlike WebSockets, which are two-way and harder to load-balance).</li>
+            <li><strong>Plain HTTP:</strong> Works over standard HTTPS, HTTP/2, and Kubernetes Ingress without special protocols.</li>
+            <li><strong>Required Header:</strong> <code>Content-Type: text/event-stream</code>.</li>
+          </ul>
+
+          <div class="w3-example">
+            <h4>The Exact SSE Wire Format</h4>
+            <p>Every SSE message starts with <code>data: </code> and ends with a <strong>blank line</strong> (<code>\n\n</code>). OpenAI, LiteLLM, and vLLM all use this format:</p>
+            <pre class="code-block"><code>data: {"choices":[{"delta":{"content":"Kubernetes"}}]}
+
+data: {"choices":[{"delta":{"content":" runs"}}]}
+
+data: {"choices":[{"delta":{"content":" containers."}}]}
+
+data: [DONE]
+
+</code></pre>
+            <p class="muted small" style="margin-top:8px;">Notice <code>delta.content</code>! Instead of repeating the whole sentence, each chunk only sends the <strong>new token(s)</strong>.</p>
+          </div>
+
+          <div class="w3-example">
+            <h4>Interactive SSE Frame Inspector</h4>
+            <p class="muted small">Click <strong>Simulate SSE Stream</strong> to watch raw <code>data:</code> frames arrive and get assembled into readable text:</p>
+            <button id="sse-inspect-btn" class="btn btn-green" type="button" style="margin-bottom:8px;">Simulate SSE Stream</button>
+            <div class="sim-grid">
+              <div>
+                <div class="label" style="font-size:0.8rem;font-weight:700;margin-bottom:4px;">Raw HTTP Wire Frames</div>
+                <div id="sse-wire-box" class="sse-wire">Click "Simulate SSE Stream" to start...</div>
+              </div>
+              <div>
+                <div class="label" style="font-size:0.8rem;font-weight:700;margin-bottom:4px;">Assembled UI Text</div>
+                <div id="sse-assembled-box" class="sim-output" style="min-height:190px;"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- LESSON 3 -->
+        <article class="lesson-pane" data-lesson="2">
+          <h2>3. FastAPI SSE Server (Python Backend)</h2>
+          <p>
+            In Python, <strong>FastAPI</strong> makes SSE easy using <code>StreamingResponse</code> and an <code>async def</code> generator function that <code>yield</code>s each chunk.
+          </p>
+
+          <div class="w3-example">
+            <h4>Minimal Production-Ready FastAPI SSE Endpoint</h4>
+            <pre class="code-block"><code>import json
+import httpx
+from fastapi import FastAPI, Request
+from fastapi.responses import StreamingResponse
+
+app = FastAPI()
+LITELLM_URL = "http://localhost:4000/v1/chat/completions"
+
+@app.post("/chat/stream")
+async def chat_stream(request: Request):
+    body = await request.json()
+
+    async def event_generator():
+        payload = {
+            "model": body.get("model", "my-local-llm"),
+            "messages": body["messages"],
+            "stream": True,
+            "stream_options": {"include_usage": True},  # Get token counts at end!
+        }
+        headers = {"Authorization": "Bearer sk-admin-local-1234"}
+
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            async with client.stream("POST", LITELLM_URL, json=payload, headers=headers) as resp:
+                async for line in resp.aiter_lines():
+                    if await request.is_disconnected():
+                        break  # Stop wasting tokens if user closed the browser!
+                    if line.startswith("data: "):
+                        yield f"{line}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",  # Tells Nginx/Ingress: do NOT buffer!
+        },
+    )</code></pre>
+          </div>
+
+          <div class="w3-note">
+            <strong>3 Lines That Save You in Production:</strong>
+            <ul class="clean-list" style="margin-top:6px;">
+              <li><code>"stream_options": {"include_usage": True}</code> &mdash; Without this, streaming responses do <em>not</em> include prompt/completion token counts!</li>
+              <li><code>await request.is_disconnected()</code> &mdash; Stops upstream generation if the user hits Stop or closes their tab.</li>
+              <li><code>"X-Accel-Buffering": "no"</code> &mdash; Prevents Nginx from holding all chunks until the stream finishes.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- LESSON 4 -->
+        <article class="lesson-pane" data-lesson="3">
+          <h2>4. Consuming SSE in <code>curl</code>, Python &amp; Browser</h2>
+          <p>
+            Testing and reading SSE streams works slightly differently depending on the client you use.
+          </p>
+
+          <div class="w3-example">
+            <h4>1. Terminal Test with <code>curl -N</code></h4>
+            <p>Always pass <code>-N</code> (<code>--no-buffer</code>) to <code>curl</code> so it prints each token immediately instead of waiting:</p>
+            <pre class="code-block"><code>curl -N -X POST http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer sk-admin-local-1234" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "my-local-llm",
+    "stream": true,
+    "stream_options": {"include_usage": true},
+    "messages": [{"role": "user", "content": "Count from 1 to 5 slowly."}]
+  }'</code></pre>
+          </div>
+
+          <div class="w3-example">
+            <h4>2. Python Client (<code>httpx</code>)</h4>
+            <pre class="code-block"><code>import json
+import httpx
+
+with httpx.stream(
+    "POST",
+    "http://localhost:4000/v1/chat/completions",
+    headers={"Authorization": "Bearer sk-admin-local-1234"},
+    json={
+        "model": "my-local-llm",
+        "stream": True,
+        "messages": [{"role": "user", "content": "Explain SSE in 2 sentences."}],
+    },
+    timeout=60.0,
+) as r:
+    for line in r.iter_lines():
+        if not line.startswith("data: "):
+            continue
+        data = line[6:]
+        if data == "[DONE]":
+            break
+        chunk = json.loads(data)
+        token = chunk["choices"][0]["delta"].get("content", "")
+        print(token, end="", flush=True)</code></pre>
+          </div>
+
+          <div class="w3-example">
+            <h4>3. Browser JavaScript (<code>fetch</code> + <code>ReadableStream</code>)</h4>
+            <p class="muted small">Why not browser <code>EventSource</code>? Built-in <code>EventSource</code> only supports <code>GET</code> requests and cannot send <code>Authorization</code> headers or a JSON <code>POST</code> body. LLM UIs use <code>fetch()</code> instead:</p>
+            <pre class="code-block"><code>const res = await fetch("/chat/stream", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ messages: [{ role: "user", content: "Hi!" }] }),
+});
+
+const reader = res.body.getReader();
+const decoder = new TextDecoder();
+
+while (true) {
+  const { value, done } = await reader.read();
+  if (done) break;
+  const text = decoder.decode(value, { stream: true });
+  // Parse "data: {...}" lines and append delta.content to UI
+  console.log(text);
+}</code></pre>
+          </div>
+        </article>
+
+        <!-- LESSON 5 -->
+        <article class="lesson-pane" data-lesson="4">
+          <h2>5. Production Pitfalls (Nginx, K8s &amp; Cost)</h2>
+          <p>
+            Streaming works great on <code>localhost</code>, then suddenly breaks in Kubernetes or behind a CDN. Here are the 4 most common production issues and how to fix them:
+          </p>
+
+          <div class="w3-example">
+            <h4>1. Reverse Proxy / Ingress Buffering</h4>
+            <p><strong>Symptom:</strong> Tokens arrive all at once after 10 seconds instead of smoothly.</p>
+            <p><strong>Fix:</strong> Disable proxy buffering on Nginx / Kubernetes Ingress:</p>
+            <pre class="code-block"><code># Kubernetes Ingress annotation
+nginx.ingress.kubernetes.io/proxy-buffering: "off"
+nginx.ingress.kubernetes.io/proxy-read-timeout: "300"</code></pre>
+          </div>
+
+          <div class="w3-example">
+            <h4>2. Missing Token Usage on Streams</h4>
+            <p><strong>Symptom:</strong> Your FinOps logs show <code>0 tokens</code> for streaming calls.</p>
+            <p><strong>Fix:</strong> Always set <code>"stream_options": {"include_usage": true}</code>. The final SSE chunk before <code>[DONE]</code> will contain <code>usage.prompt_tokens</code> and <code>usage.completion_tokens</code>.</p>
+          </div>
+
+          <div class="w3-example">
+            <h4>3. Mid-Stream Errors (HTTP 200 Already Sent!)</h4>
+            <p><strong>Symptom:</strong> Once SSE starts, the HTTP status code is already <code>200 OK</code>. If the LLM crashes halfway through, you cannot change the status to <code>500</code>.</p>
+            <p><strong>Fix:</strong> Send an explicit error event inside the stream before closing:</p>
+            <pre class="code-block"><code>data: {"error": {"message": "Upstream timeout", "type": "server_error"}}
+
+data: [DONE]
+
+</code></pre>
+          </div>
+
+          <div class="w3-note">
+            <strong>4. Client Disconnects &amp; Zombie Streams:</strong> Always pass an <code>AbortController</code> signal in the browser and check <code>request.is_disconnected()</code> on the backend so canceled chats don't burn GPU/API money.
+          </div>
+        </article>
+
+        <!-- LESSON 6 -->
+        <article class="lesson-pane" data-lesson="5">
+          <h2>6. Hands-On Lab: Stream from Local Ollama + LiteLLM</h2>
+          <p>
+            Let's test real SSE streaming using the <strong>Ollama + LiteLLM + Postgres</strong> stack you set up in Topic 1!
+          </p>
+
+          <div class="w3-note">
+            <strong>Step 1: Verify Your Local Stack is Running</strong>
+            <pre class="code-block"><code>cd ~/litellm-lab   # or your litellm-token-lab folder
+docker compose up -d
+curl http://localhost:4000/health/liveliness</code></pre>
+          </div>
+
+          <div class="w3-example">
+            <h4>Step 2: Stream Live Tokens in Terminal (<code>curl -N</code>)</h4>
+            <p>Run this command and watch words print one by one in real time:</p>
+            <pre class="code-block"><code>curl -N -s -X POST http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer sk-admin-local-1234" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "my-local-llm",
+    "stream": true,
+    "stream_options": {"include_usage": true},
+    "messages": [{"role": "user", "content": "Explain how Kubernetes Pods work in 4 bullet points."}]
+  }'</code></pre>
+            <p class="muted small" style="margin-top:8px;"><strong>Expected Output:</strong> Dozens of <code>data: {"id":...,"choices":[{"delta":{"content":"..."}}]}</code> lines streaming live, ending with a usage chunk and <code>data: [DONE]</code>.</p>
+          </div>
+
+          <div class="w3-example">
+            <h4>Step 3: Measure TTFT &amp; Total Time in Python</h4>
+            <p>Save this as <code>test_stream.py</code> and run it (<code>pip install httpx</code> if needed):</p>
+            <pre class="code-block"><code>import json, time, httpx
+
+start = time.perf_counter()
+ttft = None
+
+with httpx.stream(
+    "POST",
+    "http://localhost:4000/v1/chat/completions",
+    headers={"Authorization": "Bearer sk-admin-local-1234"},
+    json={
+        "model": "my-local-llm",
+        "stream": True,
+        "stream_options": {"include_usage": True},
+        "messages": [{"role": "user", "content": "Write a 3-line haiku about Docker."}],
+    },
+    timeout=60.0,
+) as r:
+    for line in r.iter_lines():
+        if not line.startswith("data: "):
+            continue
+        raw = line[6:]
+        if raw == "[DONE]":
+            break
+        chunk = json.loads(raw)
+        if chunk.get("choices") and chunk["choices"][0]["delta"].get("content"):
+            if ttft is None:
+                ttft = time.perf_counter() - start
+            print(chunk["choices"][0]["delta"]["content"], end="", flush=True)
+        if chunk.get("usage"):
+            print(f"\n\nUsage: {chunk['usage']}")
+
+total = time.perf_counter() - start
+print(f"TTFT: {ttft:.2f}s | Total: {total:.2f}s")</code></pre>
+            <pre class="code-block"><code>python3 test_stream.py</code></pre>
+          </div>
+
+          <div class="w3-note">
+            <strong>Common Issues &amp; Quick Fixes:</strong>
+            <ul class="clean-list" style="margin-top:6px;">
+              <li><strong>Everything prints at once in terminal:</strong> Make sure you included <code>-N</code> in <code>curl -N</code>.</li>
+              <li><strong><code>usage</code> is missing at the end:</strong> Ensure <code>"stream_options": {"include_usage": True}</code> is in the JSON body.</li>
+              <li><strong>Connection refused on <code>:4000</code>:</strong> Run <code>docker compose ps</code> and check <code>docker compose logs litellm</code>.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- W3Schools Previous / Next Buttons -->
+        <div class="pager">
+          <button id="prev-btn" class="btn" type="button">&laquo; Previous</button>
+          <span id="lesson-counter" class="mono">Lesson 1 of 6</span>
+          <button id="next-btn" class="btn btn-green" type="button">Next &raquo;</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "llmops_roadmap_progress_v1";
+    const THEME_KEY = "llmops_roadmap_theme_v2";
+    const TOPIC_ID = "m1-t2";
+
+    // Theme (default: W3Schools light)
+    const themeBtn = document.getElementById("theme-toggle");
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      themeBtn.textContent = t === "dark" ? "W3Schools Light" : "Dark mode";
+      localStorage.setItem(THEME_KEY, t);
+    }
+    applyTheme(localStorage.getItem(THEME_KEY) || "light");
+    themeBtn.addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") || "light";
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
+
+    // Completion sync
+    const toggleBtn = document.getElementById("toggle-complete");
+    function loadProgress() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; }
+    }
+    function renderComplete() {
+      const done = Boolean(loadProgress()[TOPIC_ID]);
+      toggleBtn.textContent = done ? "Completed \u2713" : "Mark Completed";
+      toggleBtn.classList.toggle("done", done);
+    }
+    toggleBtn.addEventListener("click", () => {
+      const s = loadProgress();
+      s[TOPIC_ID] = !s[TOPIC_ID];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+      renderComplete();
+    });
+    renderComplete();
+
+    // W3Schools Lesson Navigation
+    let currentLesson = 0;
+    const panes = document.querySelectorAll(".lesson-pane");
+    const navBtns = document.querySelectorAll(".w3-nav-btn");
+    const prevBtn = document.getElementById("prev-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const counterEl = document.getElementById("lesson-counter");
+
+    function showLesson(idx) {
+      currentLesson = Math.max(0, Math.min(panes.length - 1, idx));
+      panes.forEach((p, i) => p.classList.toggle("active", i === currentLesson));
+      navBtns.forEach((b, i) => b.classList.toggle("active", i === currentLesson));
+      prevBtn.disabled = currentLesson === 0;
+      nextBtn.disabled = currentLesson === panes.length - 1;
+      counterEl.textContent = `Lesson ${currentLesson + 1} of ${panes.length}`;
+    }
+    navBtns.forEach((b) => b.addEventListener("click", () => showLesson(Number(b.dataset.lesson))));
+    prevBtn.addEventListener("click", () => showLesson(currentLesson - 1));
+    nextBtn.addEventListener("click", () => showLesson(currentLesson + 1));
+    showLesson(0);
+
+    // Lesson 1 Simulator: Batch vs Streaming
+    const SIM_TOKENS = [
+      "Server-Sent ", "Events ", "(SSE) ", "let ", "your ", "AI ", "gateway ",
+      "push ", "each ", "token ", "to ", "the ", "user ", "in ", "real ", "time, ",
+      "cutting ", "perceived ", "wait ", "time ", "dramatically."
+    ];
+    let simTimer = null;
+    document.getElementById("sim-run-btn").addEventListener("click", () => {
+      if (simTimer) clearInterval(simTimer);
+      const batchOut = document.getElementById("batch-out");
+      const streamOut = document.getElementById("stream-out");
+      const batchBadge = document.getElementById("batch-badge");
+      const streamBadge = document.getElementById("stream-badge");
+      const batchMeta = document.getElementById("batch-meta");
+      const streamMeta = document.getElementById("stream-meta");
+
+      batchOut.textContent = "Waiting for full response...";
+      streamOut.textContent = "";
+      batchBadge.textContent = "Waiting...";
+      streamBadge.textContent = "Streaming...";
+      batchMeta.textContent = "TTFT: waiting... | Total: waiting...";
+      streamMeta.textContent = "TTFT: 0.25s | Total: streaming...";
+
+      let idx = 0;
+      simTimer = setInterval(() => {
+        if (idx < SIM_TOKENS.length) {
+          streamOut.textContent += SIM_TOKENS[idx];
+          idx++;
+        } else {
+          clearInterval(simTimer);
+          simTimer = null;
+          const fullText = SIM_TOKENS.join("");
+          batchOut.textContent = fullText;
+          batchBadge.textContent = "Done";
+          streamBadge.textContent = "Done";
+          batchMeta.textContent = "TTFT: 2.50s | Total: 2.50s";
+          streamMeta.textContent = "TTFT: 0.25s | Total: 2.50s";
+        }
+      }, 115);
+    });
+
+    // Lesson 2: SSE Wire Frame Inspector
+    const WIRE_TOKENS = ["Hello", " from", " LiteLLM", " SSE", " stream", "!"];
+    let wireTimer = null;
+    document.getElementById("sse-inspect-btn").addEventListener("click", () => {
+      if (wireTimer) clearInterval(wireTimer);
+      const wireBox = document.getElementById("sse-wire-box");
+      const assembledBox = document.getElementById("sse-assembled-box");
+      wireBox.innerHTML = "";
+      assembledBox.textContent = "";
+      let i = 0;
+      wireTimer = setInterval(() => {
+        const div = document.createElement("div");
+        if (i < WIRE_TOKENS.length) {
+          const tok = WIRE_TOKENS[i];
+          div.className = "sse-frame";
+          div.textContent = `data: {"choices":[{"delta":{"content":${JSON.stringify(tok)}}}]}`;
+          wireBox.appendChild(div);
+          assembledBox.textContent += tok;
+          i++;
+        } else {
+          div.className = "sse-frame done-frame";
+          div.textContent = "data: [DONE]";
+          wireBox.appendChild(div);
+          clearInterval(wireTimer);
+          wireTimer = null;
+        }
+        wireBox.scrollTop = wireBox.scrollHeight;
+      }, 280);
+    });
+
+    // Add Copy button to every code block
+    document.querySelectorAll("pre.code-block").forEach((pre) => {
+      const wrap = document.createElement("div");
+      wrap.className = "code-wrap";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "copy-btn";
+      btn.textContent = "Copy";
+      btn.addEventListener("click", async () => {
+        const text = pre.innerText;
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        btn.textContent = "Copied \u2713";
+        btn.classList.add("copied");
+        setTimeout(() => {
+          btn.textContent = "Copy";
+          btn.classList.remove("copied");
+        }, 1500);
+      });
+      wrap.appendChild(btn);
+    });
+  </script>
+</body>
+</html>

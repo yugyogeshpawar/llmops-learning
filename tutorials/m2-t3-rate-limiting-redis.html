@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Token-Based Rate Limiting (TPM / RPM) with Redis — W3Schools Style Tutorial</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .w3-layout {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .w3-sidebar {
+      position: sticky;
+      top: 78px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    .w3-sidebar h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 0 0 10px 6px;
+    }
+    .w3-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .w3-nav-btn {
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .w3-nav-btn:hover {
+      background: var(--surface-2);
+    }
+    .w3-nav-btn.active {
+      background: var(--green);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .lesson-pane {
+      display: none;
+    }
+    .lesson-pane.active {
+      display: block;
+    }
+
+    .w3-example {
+      background: var(--surface-2);
+      border-left: 4px solid var(--green);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin: 14px 0;
+    }
+    .w3-example h4 {
+      margin: 0 0 8px 0;
+      font-size: 0.92rem;
+      color: var(--green);
+    }
+    .w3-note {
+      background: var(--amber-soft);
+      border-left: 4px solid var(--amber);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 14px 0;
+      font-size: 0.92rem;
+    }
+
+    .pager {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .btn-green {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+      font-weight: 600;
+    }
+    .btn-green.done {
+      background: var(--surface-2);
+      color: var(--green);
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .stat-box .label { font-size: 0.75rem; color: var(--muted); }
+    .stat-box .val { font-size: 1.05rem; font-weight: 700; font-family: ui-monospace, monospace; margin-top: 2px; }
+
+    .slider-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .slider-item label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      margin-bottom: 4px;
+    }
+    .slider-item input[type="range"] { width: 100%; accent-color: var(--green); }
+
+    pre.code-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      padding-right: 68px;
+      overflow-x: auto;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      margin: 8px 0 0 0;
+    }
+    .code-wrap {
+      position: relative;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .copy-btn:hover {
+      border-color: var(--green);
+      color: var(--green);
+    }
+    .copy-btn.copied {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+
+    @media (max-width: 820px) {
+      .w3-layout { grid-template-columns: 1fr; }
+      .w3-sidebar { position: static; }
+      .stats-row, .slider-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">M2 &bull; T3</span>
+        <div>
+          <h1>Token Rate Limiting (TPM / RPM)</h1>
+          <p class="subtitle">Protecting Quotas &amp; Multi-Pod Kubernetes Gateways with Redis</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="toggle-complete" class="btn btn-green" type="button">Mark Completed</button>
+        <button id="theme-toggle" class="btn" type="button">Light mode</button>
+        <a class="btn" href="../index.html" style="text-decoration:none;">&larr; Roadmap</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="w3-layout">
+      <!-- Left W3Schools-style Menu -->
+      <aside class="w3-sidebar" aria-label="Lesson navigation">
+        <h3>Lessons</h3>
+        <div class="w3-nav">
+          <button class="w3-nav-btn active" data-lesson="0">1. RPM vs. TPM Explained</button>
+          <button class="w3-nav-btn" data-lesson="1">2. Rate Limit Simulator</button>
+          <button class="w3-nav-btn" data-lesson="2">3. Model vs. Key Limits</button>
+          <button class="w3-nav-btn" data-lesson="3">4. Why Redis in Kubernetes?</button>
+          <button class="w3-nav-btn" data-lesson="4">5. Handling 429s Gracefully</button>
+          <button class="w3-nav-btn" data-lesson="5">6. Hands-On Lab: Redis + 429</button>
+        </div>
+      </aside>
+
+      <!-- Right Content Area -->
+      <div class="card" style="padding: 22px;">
+        <!-- LESSON 1 -->
+        <article class="lesson-pane active" data-lesson="0">
+          <h2>1. RPM vs. TPM (Why Requests/Min Is Not Enough)</h2>
+          <p>
+            In traditional DevOps (Nginx / Kong), rate limiting is simple: <strong>100 requests per minute (RPM)</strong>. In AI platforms, one request can be tiny while another is huge:
+          </p>
+          <ul class="clean-list">
+            <li><strong>Request A:</strong> <code>"Hi!"</code> &rarr; <strong>20 tokens</strong> (tiny GPU load).</li>
+            <li><strong>Request B:</strong> 30-page PDF RAG prompt &rarr; <strong>40,000 tokens</strong> (2,000&times; heavier!).</li>
+          </ul>
+
+          <div class="w3-example">
+            <h4>The Two Limits Every AI Gateway Enforces</h4>
+            <ul class="clean-list">
+              <li><strong>RPM (Requests Per Minute):</strong> Caps how many HTTP calls arrive per minute (protects against connection floods and infinite retry loops).</li>
+              <li><strong>TPM (Tokens Per Minute):</strong> Caps total <code>input + output</code> tokens per minute (protects your OpenAI/Anthropic tier quota and self-hosted GPU KV-cache).</li>
+            </ul>
+          </div>
+
+          <div class="w3-note">
+            <strong>Simple Rule:</strong> Whichever limit hits first—<strong>RPM</strong> or <strong>TPM</strong>—triggers <code>HTTP 429 Too Many Requests</code>!
+          </div>
+        </article>
+
+        <!-- LESSON 2 -->
+        <article class="lesson-pane" data-lesson="1">
+          <h2>2. Interactive RPM &amp; TPM Simulator</h2>
+          <p>
+            Test how small vs. large prompts trip <strong>RPM</strong> or <strong>TPM</strong> first:
+          </p>
+          <div class="w3-example">
+            <h4>Simulate 1 Minute of Traffic</h4>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <button class="btn btn-green rl-preset" data-reqs="20" data-tok="500" type="button">Healthy Chat (20 req &times; 500 tok)</button>
+              <button class="btn rl-preset" data-reqs="75" data-tok="300" type="button">RPM Flood (75 req &times; 300 tok)</button>
+              <button class="btn rl-preset" data-reqs="10" data-tok="12000" type="button">Huge RAG (10 req &times; 12k tok)</button>
+            </div>
+            <div class="slider-grid">
+              <div class="slider-item">
+                <label><span>Requests / Min (Limit: 60 RPM)</span><strong id="lbl-rl-reqs">20 req</strong></label>
+                <input id="sl-rl-reqs" type="range" min="1" max="100" step="1" value="20" />
+              </div>
+              <div class="slider-item">
+                <label><span>Avg Tokens / Req (Limit: 100k TPM)</span><strong id="lbl-rl-tok">500 tok</strong></label>
+                <input id="sl-rl-tok" type="range" min="100" max="15000" step="100" value="500" />
+              </div>
+            </div>
+            <div class="stats-row">
+              <div class="stat-box"><div class="label">Used RPM</div><div class="val" id="rl-rpm-val">20 / 60</div></div>
+              <div class="stat-box"><div class="label">Used TPM</div><div class="val" id="rl-tpm-val">10,000 / 100,000</div></div>
+              <div class="stat-box"><div class="label">Gateway Result</div><div class="val" id="rl-status">200 OK</div></div>
+            </div>
+            <p id="rl-reason" class="small" style="margin-top:10px;font-weight:600;"></p>
+          </div>
+        </article>
+
+        <!-- LESSON 3 -->
+        <article class="lesson-pane" data-lesson="2">
+          <h2>3. Model-Level vs. Virtual Key Limits</h2>
+          <p>
+            In LiteLLM, you set RPM/TPM in <strong>two different places</strong> for two different reasons:
+          </p>
+
+          <div class="w3-example">
+            <h4>1. Model-Level Limits (<code>config.yaml</code>) &mdash; Protect Provider Quotas</h4>
+            <pre class="code-block"><code>model_list:
+  - model_name: smart-model
+    litellm_params:
+      model: openai/gpt-4o
+      api_key: os.environ/OPENAI_API_KEY
+      rpm: 500        # Matches your OpenAI Tier limit
+      tpm: 150000     # Prevents hitting upstream 429s</code></pre>
+          </div>
+
+          <div class="w3-example">
+            <h4>2. Virtual Key Limits (<code>/key/generate</code>) &mdash; Fair Sharing Across Teams</h4>
+            <pre class="code-block"><code>curl -s -X POST http://localhost:4000/key/generate \
+  -H "Authorization: Bearer sk-admin-local-1234" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "key_alias": "intern-sandbox",
+    "rpm_limit": 20,
+    "tpm_limit": 20000
+  }'</code></pre>
+            <p class="muted small" style="margin-top:8px;">This stops one noisy team from eating all 150,000 TPM and starving production apps!</p>
+          </div>
+        </article>
+
+        <!-- LESSON 4 -->
+        <article class="lesson-pane" data-lesson="3">
+          <h2>4. Why Redis Is Required in Kubernetes (Multi-Pod)</h2>
+          <p>
+            On your laptop (1 container), LiteLLM can count RPM/TPM in its own memory. In <strong>Kubernetes</strong> with 3 gateway pods behind a LoadBalancer, in-memory counters break!
+          </p>
+          <ul class="clean-list">
+            <li><strong>Without Redis:</strong> Each of the 3 pods allows 60 RPM independently &rarr; a user can actually send <strong>180 RPM</strong>!</li>
+            <li><strong>With Redis:</strong> All 3 pods read and increment <strong>one shared atomic counter</strong> in Redis, so 60 RPM is enforced globally.</li>
+          </ul>
+
+          <div class="w3-example">
+            <h4>Multi-Pod K8s Architecture with Shared Redis</h4>
+            <svg viewBox="0 0 660 150" width="100%" height="auto" role="img" aria-label="3 LiteLLM Kubernetes pods sharing 1 Redis instance for global RPM/TPM counters" style="display:block; margin:8px 0;">
+              <defs>
+                <marker id="arrow-rd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#04AA6D" />
+                </marker>
+              </defs>
+              <rect x="10" y="45" width="120" height="58" rx="8" fill="#ffffff" stroke="#04AA6D" stroke-width="1.8" />
+              <text x="70" y="70" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">K8s Ingress</text>
+              <text x="70" y="88" text-anchor="middle" font-size="10" fill="#4b5563">Splits Traffic</text>
+
+              <line x1="130" y1="62" x2="215" y2="28" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow-rd)" />
+              <line x1="130" y1="74" x2="215" y2="74" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow-rd)" />
+              <line x1="130" y1="86" x2="215" y2="120" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow-rd)" />
+
+              <rect x="220" y="10" width="160" height="34" rx="6" fill="#d1fae5" stroke="#04AA6D" stroke-width="1.5" />
+              <text x="300" y="31" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">LiteLLM Pod 1</text>
+
+              <rect x="220" y="57" width="160" height="34" rx="6" fill="#d1fae5" stroke="#04AA6D" stroke-width="1.5" />
+              <text x="300" y="78" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">LiteLLM Pod 2</text>
+
+              <rect x="220" y="104" width="160" height="34" rx="6" fill="#d1fae5" stroke="#04AA6D" stroke-width="1.5" />
+              <text x="300" y="125" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">LiteLLM Pod 3</text>
+
+              <line x1="380" y1="27" x2="465" y2="65" stroke="#b45309" stroke-width="2" marker-end="url(#arrow-rd)" />
+              <line x1="380" y1="74" x2="465" y2="74" stroke="#b45309" stroke-width="2" marker-end="url(#arrow-rd)" />
+              <line x1="380" y1="121" x2="465" y2="83" stroke="#b45309" stroke-width="2" marker-end="url(#arrow-rd)" />
+
+              <rect x="470" y="38" width="175" height="72" rx="10" fill="#fff4a3" stroke="#b45309" stroke-width="2" />
+              <text x="557" y="64" text-anchor="middle" font-size="12.5" font-weight="700" fill="#111827">Shared Redis :6379</text>
+              <text x="557" y="83" text-anchor="middle" font-size="10" fill="#4b5563">Global RPM &amp; TPM</text>
+              <text x="557" y="98" text-anchor="middle" font-size="10" fill="#b45309">Atomic Counters</text>
+            </svg>
+          </div>
+        </article>
+
+        <!-- LESSON 5 -->
+        <article class="lesson-pane" data-lesson="4">
+          <h2>5. Handling <code>429 Too Many Requests</code> Gracefully</h2>
+          <p>
+            When a client hits a rate limit, LiteLLM returns <code>HTTP 429</code> with helpful headers like <code>Retry-After</code>. Clients should <strong>never</strong> retry immediately in a tight loop!
+          </p>
+          <div class="w3-example">
+            <h4>Python Exponential Backoff + Jitter</h4>
+            <pre class="code-block"><code>import random, time, httpx
+
+def call_with_backoff(payload, max_retries=4):
+    for attempt in range(max_retries):
+        resp = httpx.post(
+            "http://localhost:4000/v1/chat/completions",
+            headers={"Authorization": "Bearer &lt;VIRTUAL_KEY&gt;"},
+            json=payload,
+            timeout=60.0,
+        )
+        if resp.status_code != 429:
+            return resp.json()
+
+        retry_after = float(resp.headers.get("Retry-After", 2 ** attempt))
+        jitter = random.uniform(0.1, 0.8)
+        time.sleep(retry_after + jitter)
+    raise RuntimeError("Rate limit persisted after retries")</code></pre>
+          </div>
+        </article>
+
+        <!-- LESSON 6 -->
+        <article class="lesson-pane" data-lesson="5">
+          <h2>6. Hands-On Lab: Add Redis &amp; Trigger a <code>429</code></h2>
+          <p>
+            Let's wire <strong>Redis</strong> into your local LiteLLM Docker Compose stack and test a real <code>2 RPM</code> limit.
+          </p>
+
+          <div class="w3-example">
+            <h4>Step 1: Full <code>docker-compose.yml</code> (Postgres + Redis + LiteLLM)</h4>
+            <p>Save this complete <code>docker-compose.yml</code> in your practice folder (e.g. <code>~/litellm-lab</code>). It connects <strong>LiteLLM</strong> to both <strong>Postgres</strong> (for keys/spend) and <strong>Redis</strong> (for RPM/TPM rate limiting):</p>
+            <pre class="code-block"><code>services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD: litellm_password
+      POSTGRES_DB: litellm
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U litellm -d litellm"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgresql://litellm:litellm_password@postgres:5432/litellm"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  pg_data:</code></pre>
+            <p style="margin-top:10px;">And here is the complete <code>config.yaml</code> to pair with it:</p>
+            <pre class="code-block"><code>model_list:
+  - model_name: my-local-llm
+    litellm_params:
+      model: ollama_chat/llama3.2
+      api_base: http://host.docker.internal:11434
+      rpm: 60
+      tpm: 100000
+
+router_settings:
+  redis_host: redis
+  redis_port: 6379
+
+general_settings:
+  master_key: sk-admin-local-1234</code></pre>
+            <pre class="code-block"><code>docker compose up -d
+curl http://localhost:4000/health/liveliness</code></pre>
+          </div>
+
+          <div class="w3-example">
+            <h4>Step 2: Generate a <code>2 RPM</code> Key &amp; Send 3 Requests</h4>
+            <p><strong>Option A &mdash; Terminal (<code>curl</code>):</strong></p>
+            <pre class="code-block"><code>curl -s -X POST http://localhost:4000/key/generate \
+  -H "Authorization: Bearer sk-admin-local-1234" \
+  -H "Content-Type: application/json" \
+  -d '{"key_alias": "rpm-test", "rpm_limit": 2, "tpm_limit": 50000}'</code></pre>
+            <pre class="code-block"><code>for i in 1 2 3; do
+  echo "--- Request $i ---"
+  curl -s -o /dev/null -w "HTTP %{http_code}\n" \
+    -X POST http://localhost:4000/v1/chat/completions \
+    -H "Authorization: Bearer &lt;RPM_TEST_KEY&gt;" \
+    -H "Content-Type: application/json" \
+    -d '{"model":"my-local-llm","max_tokens":20,"messages":[{"role":"user","content":"Hi"}]}'
+done</code></pre>
+            <p style="margin-top:12px;"><strong>Option B &mdash; Python (<code>test_rate_limit.py</code>):</strong></p>
+            <pre class="code-block"><code>import httpx
+
+BASE = "http://localhost:4000"
+MASTER = "sk-admin-local-1234"
+
+# 1. Create a virtual key limited to 2 requests per minute
+key_resp = httpx.post(
+    f"{BASE}/key/generate",
+    headers={"Authorization": f"Bearer {MASTER}"},
+    json={"key_alias": "rpm-test-py", "rpm_limit": 2, "tpm_limit": 50000},
+    timeout=15.0,
+)
+key_resp.raise_for_status()
+vkey = key_resp.json()["key"]
+print("Generated Virtual Key:", vkey)
+
+# 2. Send 3 requests back-to-back
+for i in range(1, 4):
+    r = httpx.post(
+        f"{BASE}/v1/chat/completions",
+        headers={"Authorization": f"Bearer {vkey}"},
+        json={
+            "model": "my-local-llm",
+            "max_tokens": 20,
+            "messages": [{"role": "user", "content": "Hi"}],
+        },
+        timeout=60.0,
+    )
+    print(f"Request {i} -> HTTP {r.status_code}")
+    if r.status_code == 429:
+        print("Rate limited! Body:", r.text)</code></pre>
+            <pre class="code-block"><code>python3 test_rate_limit.py</code></pre>
+            <p class="muted small" style="margin-top:8px;"><strong>Expected Output:</strong> Requests 1 and 2 return <code>HTTP 200</code>; Request 3 immediately returns <code>HTTP 429</code>!</p>
+          </div>
+
+          <div class="w3-note">
+            <strong>Common Issues &amp; Quick Fixes:</strong>
+            <ul class="clean-list" style="margin-top:6px;">
+              <li><strong>Redis connection error in logs:</strong> Make sure both <code>redis</code> and <code>litellm</code> are in the same <code>docker-compose.yml</code> network and <code>redis_host: redis</code> matches the service name.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- W3Schools Previous / Next Buttons -->
+        <div class="pager">
+          <button id="prev-btn" class="btn" type="button">&laquo; Previous</button>
+          <span id="lesson-counter" class="mono">Lesson 1 of 6</span>
+          <button id="next-btn" class="btn btn-green" type="button">Next &raquo;</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "llmops_roadmap_progress_v1";
+    const THEME_KEY = "llmops_roadmap_theme_v2";
+    const TOPIC_ID = "m2-t3";
+
+    // Theme (default: W3Schools light)
+    const themeBtn = document.getElementById("theme-toggle");
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      themeBtn.textContent = t === "dark" ? "W3Schools Light" : "Dark mode";
+      localStorage.setItem(THEME_KEY, t);
+    }
+    applyTheme(localStorage.getItem(THEME_KEY) || "light");
+    themeBtn.addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") || "light";
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
+
+    // Completion sync
+    const toggleBtn = document.getElementById("toggle-complete");
+    function loadProgress() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; }
+    }
+    function renderComplete() {
+      const done = Boolean(loadProgress()[TOPIC_ID]);
+      toggleBtn.textContent = done ? "Completed \u2713" : "Mark Completed";
+      toggleBtn.classList.toggle("done", done);
+    }
+    toggleBtn.addEventListener("click", () => {
+      const s = loadProgress();
+      s[TOPIC_ID] = !s[TOPIC_ID];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+      renderComplete();
+    });
+    renderComplete();
+
+    // W3Schools Lesson Navigation
+    let currentLesson = 0;
+    const panes = document.querySelectorAll(".lesson-pane");
+    const navBtns = document.querySelectorAll(".w3-nav-btn");
+    const prevBtn = document.getElementById("prev-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const counterEl = document.getElementById("lesson-counter");
+
+    function showLesson(idx) {
+      currentLesson = Math.max(0, Math.min(panes.length - 1, idx));
+      panes.forEach((p, i) => p.classList.toggle("active", i === currentLesson));
+      navBtns.forEach((b, i) => b.classList.toggle("active", i === currentLesson));
+      prevBtn.disabled = currentLesson === 0;
+      nextBtn.disabled = currentLesson === panes.length - 1;
+      counterEl.textContent = `Lesson ${currentLesson + 1} of ${panes.length}`;
+    }
+    navBtns.forEach((b) => b.addEventListener("click", () => showLesson(Number(b.dataset.lesson))));
+    prevBtn.addEventListener("click", () => showLesson(currentLesson - 1));
+    nextBtn.addEventListener("click", () => showLesson(currentLesson + 1));
+    showLesson(0);
+
+    // Lesson 2: RPM / TPM Simulator
+    const slReqs = document.getElementById("sl-rl-reqs");
+    const slTok = document.getElementById("sl-rl-tok");
+    function updateRlSim() {
+      const reqs = Number(slReqs.value);
+      const tok = Number(slTok.value);
+      const tpm = reqs * tok;
+      document.getElementById("lbl-rl-reqs").textContent = `${reqs} req`;
+      document.getElementById("lbl-rl-tok").textContent = `${tok.toLocaleString()} tok`;
+      document.getElementById("rl-rpm-val").textContent = `${reqs} / 60`;
+      document.getElementById("rl-tpm-val").textContent = `${tpm.toLocaleString()} / 100,000`;
+
+      const statusEl = document.getElementById("rl-status");
+      const reasonEl = document.getElementById("rl-reason");
+      if (reqs > 60 && tpm > 100000) {
+        statusEl.textContent = "429 BLOCKED";
+        statusEl.style.color = "#ef4444";
+        reasonEl.style.color = "#ef4444";
+        reasonEl.textContent = "Both RPM (>60) and TPM (>100k) limits exceeded!";
+      } else if (reqs > 60) {
+        statusEl.textContent = "429 BLOCKED";
+        statusEl.style.color = "#ef4444";
+        reasonEl.style.color = "#ef4444";
+        reasonEl.textContent = "RPM limit tripped (> 60 requests/min), even though TPM is under budget.";
+      } else if (tpm > 100000) {
+        statusEl.textContent = "429 BLOCKED";
+        statusEl.style.color = "#ef4444";
+        reasonEl.style.color = "#ef4444";
+        reasonEl.textContent = "TPM limit tripped (> 100,000 tokens/min)! Large prompts hit TPM long before RPM.";
+      } else {
+        statusEl.textContent = "200 OK";
+        statusEl.style.color = "#04AA6D";
+        reasonEl.style.color = "#04AA6D";
+        reasonEl.textContent = "Healthy: Both RPM and TPM are within limits.";
+      }
+    }
+    [slReqs, slTok].forEach((el) => el.addEventListener("input", updateRlSim));
+    document.querySelectorAll(".rl-preset").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        slReqs.value = btn.dataset.reqs;
+        slTok.value = btn.dataset.tok;
+        updateRlSim();
+      });
+    });
+    updateRlSim();
+
+    // Add Copy button to every code block
+    document.querySelectorAll("pre.code-block").forEach((pre) => {
+      const wrap = document.createElement("div");
+      wrap.className = "code-wrap";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "copy-btn";
+      btn.textContent = "Copy";
+      btn.addEventListener("click", async () => {
+        const text = pre.innerText;
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        btn.textContent = "Copied \u2713";
+        btn.classList.add("copied");
+        setTimeout(() => {
+          btn.textContent = "Copy";
+          btn.classList.remove("copied");
+        }, 1500);
+      });
+      wrap.appendChild(btn);
+    });
+  </script>
+</body>
+</html>

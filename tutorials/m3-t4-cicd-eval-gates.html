@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Automated CI/CD Eval Gates — W3Schools Style Tutorial</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .w3-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items: start; }
+    .w3-sidebar { position: sticky; top: 78px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+    .w3-sidebar h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 10px 6px; }
+    .w3-nav { display: flex; flex-direction: column; gap: 4px; }
+    .w3-nav-btn { text-align: left; background: transparent; border: 1px solid transparent; color: var(--text); padding: 9px 10px; border-radius: 8px; font-size: 0.88rem; cursor: pointer; }
+    .w3-nav-btn:hover { background: var(--surface-2); }
+    .w3-nav-btn.active { background: var(--green); color: #fff; font-weight: 600; }
+    .lesson-pane { display: none; }
+    .lesson-pane.active { display: block; }
+    .w3-example { background: var(--surface-2); border-left: 4px solid var(--green); border-radius: 8px; padding: 14px 16px; margin: 14px 0; }
+    .w3-example h4 { margin: 0 0 8px 0; font-size: 0.92rem; color: var(--green); }
+    .w3-note { background: var(--amber-soft); border-left: 4px solid var(--amber); border-radius: 8px; padding: 12px 14px; margin: 14px 0; font-size: 0.92rem; }
+    .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .btn-green { background: var(--green); color: #fff; border-color: var(--green); font-weight: 600; }
+    .btn-green.done { background: var(--surface-2); color: var(--green); }
+    .sim-output { min-height: 110px; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; font-family: ui-monospace, monospace; font-size: 0.8rem; line-height: 1.45; white-space: pre-wrap; margin-top: 8px; }
+    pre.code-block { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; padding-right: 68px; overflow-x: auto; font-size: 0.84rem; line-height: 1.5; margin: 8px 0 0 0; }
+    .code-wrap { position: relative; }
+    .copy-btn { position: absolute; top: 8px; right: 8px; padding: 4px 10px; font-size: 0.76rem; font-weight: 600; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
+    .copy-btn:hover { border-color: var(--green); color: var(--green); }
+    .copy-btn.copied { background: var(--green); border-color: var(--green); color: #fff; }
+    @media (max-width: 820px) { .w3-layout { grid-template-columns: 1fr; } .w3-sidebar { position: static; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">M3 &bull; T4</span>
+        <div>
+          <h1>Automated CI/CD Eval Gates</h1>
+          <p class="subtitle">Blocking Prompt &amp; Model Regressions in GitHub Actions</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="toggle-complete" class="btn btn-green" type="button">Mark Completed</button>
+        <button id="theme-toggle" class="btn" type="button">Light mode</button>
+        <a class="btn" href="../index.html" style="text-decoration:none;">&larr; Roadmap</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="w3-layout">
+      <aside class="w3-sidebar" aria-label="Lesson navigation">
+        <h3>Lessons</h3>
+        <div class="w3-nav">
+          <button class="w3-nav-btn active" data-lesson="0">1. What Is an Eval Gate?</button>
+          <button class="w3-nav-btn" data-lesson="1">2. PR Gate Simulator</button>
+          <button class="w3-nav-btn" data-lesson="2">3. Promptfoo Config (YAML)</button>
+          <button class="w3-nav-btn" data-lesson="3">4. GitHub Actions Workflow</button>
+          <button class="w3-nav-btn" data-lesson="4">5. Fast PRs vs. Nightly Evals</button>
+          <button class="w3-nav-btn" data-lesson="5">6. Hands-On Lab: Promptfoo CLI</button>
+        </div>
+      </aside>
+
+      <div class="card" style="padding: 22px;">
+        <article class="lesson-pane active" data-lesson="0">
+          <h2>1. What Is an Automated CI/CD Eval Gate?</h2>
+          <p>
+            Just like you block a Pull Request if <code>pytest</code> or <code>terraform validate</code> fails, an <strong>Eval Gate</strong> blocks a PR if a prompt change or model upgrade drops accuracy below your threshold (e.g. <code>&lt; 90%</code>).
+          </p>
+          <div class="w3-example">
+            <h4>PR Pipeline with Eval Gate</h4>
+            <svg viewBox="0 0 660 110" width="100%" height="auto" role="img" aria-label="GitHub PR triggers Promptfoo eval gate before deploy" style="display:block; margin:8px 0;">
+              <defs><marker id="arrow-ci" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#04AA6D" /></marker></defs>
+              <rect x="10" y="25" width="140" height="55" rx="8" fill="#ffffff" stroke="#04AA6D" stroke-width="2" />
+              <text x="80" y="50" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">GitHub PR</text>
+              <text x="80" y="67" text-anchor="middle" font-size="10" fill="#4b5563">Edits prompt/model</text>
+              <line x1="150" y1="52" x2="210" y2="52" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow-ci)" />
+              <rect x="215" y="25" width="195" height="55" rx="8" fill="#fff4a3" stroke="#b45309" stroke-width="2" />
+              <text x="312" y="50" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Promptfoo / Ragas</text>
+              <text x="312" y="67" text-anchor="middle" font-size="10" fill="#4b5563">Runs 50 golden tests</text>
+              <line x1="410" y1="52" x2="470" y2="52" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow-ci)" />
+              <rect x="475" y="25" width="175" height="55" rx="8" fill="#d1fae5" stroke="#04AA6D" stroke-width="2" />
+              <text x="562" y="50" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">Pass &ge; 90% &rarr; Merge</text>
+              <text x="562" y="67" text-anchor="middle" font-size="10" fill="#991b1b">Fail &lt; 90% &rarr; Block PR!</text>
+            </svg>
+          </div>
+        </article>
+
+        <article class="lesson-pane" data-lesson="1">
+          <h2>2. Interactive PR Eval Gate Simulator</h2>
+          <div class="w3-example">
+            <h4>Click a PR to Test the CI/CD Gate</h4>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-green ci-btn" data-ci="pass" type="button">PR #41: Improved System Prompt</button>
+              <button class="btn ci-btn" data-ci="fail" type="button">PR #42: Switched to Cheaper Model (Regression!)</button>
+            </div>
+            <div id="ci-out" class="sim-output"></div>
+          </div>
+        </article>
+
+        <article class="lesson-pane" data-lesson="2">
+          <h2>3. Promptfoo Config (<code>promptfooconfig.yaml</code>)</h2>
+          <p>
+            <strong>Promptfoo</strong> is a popular open-source CLI for CI/CD evals. It tests prompts against your LiteLLM Gateway using declarative YAML:
+          </p>
+          <div class="w3-example">
+            <h4><code>promptfooconfig.yaml</code></h4>
+            <pre class="code-block"><code>prompts:
+  - "Answer concisely using only the policy: {{question}}"
+
+providers:
+  - id: openai:chat:my-local-llm
+    config:
+      apiBaseUrl: http://localhost:4000/v1
+      apiKeyEnvar: LITELLM_API_KEY
+
+tests:
+  - vars:
+      question: "How many days for a refund?"
+    assert:
+      - type: contains
+        value: "30 days"
+      - type: is-json   # Optional deterministic check</code></pre>
+          </div>
+        </article>
+
+        <article class="lesson-pane" data-lesson="3">
+          <h2>4. GitHub Actions Workflow</h2>
+          <div class="w3-example">
+            <h4><code>.github/workflows/llm-eval.yml</code></h4>
+            <pre class="code-block"><code>name: LLM Eval Gate
+on: [pull_request]
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run Promptfoo Evals
+        env:
+          LITELLM_API_KEY: ${{ secrets.LITELLM_CI_KEY }}
+        run: npx promptfoo@latest eval --no-cache --fail-on-error</code></pre>
+          </div>
+        </article>
+
+        <article class="lesson-pane" data-lesson="4">
+          <h2>5. Fast PR Checks vs. Nightly Deep Evals</h2>
+          <ul class="clean-list">
+            <li><strong>On Every PR (1&ndash;2 min):</strong> Run 25&ndash;50 critical smoke tests (JSON validity, safety, top FAQ accuracy) so developers aren't blocked for 20 minutes.</li>
+            <li><strong>Nightly Cron Job:</strong> Run the full 500-case golden dataset + LLM-as-a-Judge faithfulness suite and post a summary to Slack.</li>
+          </ul>
+        </article>
+
+        <article class="lesson-pane" data-lesson="5">
+          <h2>6. Hands-On Lab: Run Promptfoo Against Local LiteLLM</h2>
+          <div class="w3-example">
+            <h4>Run Locally in 30 Seconds</h4>
+            <pre class="code-block"><code>export LITELLM_API_KEY="sk-admin-local-1234"
+npx promptfoo@latest eval -c promptfooconfig.yaml</code></pre>
+            <p class="muted small" style="margin-top:8px;"><strong>Expected Output:</strong> Promptfoo prints a pass/fail table in your terminal and exits with code <code>0</code> if all assertions pass (or non-zero to block CI).</p>
+          </div>
+        </article>
+
+        <div class="pager">
+          <button id="prev-btn" class="btn" type="button">&laquo; Previous</button>
+          <span id="lesson-counter" class="mono">Lesson 1 of 6</span>
+          <button id="next-btn" class="btn btn-green" type="button">Next &raquo;</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "llmops_roadmap_progress_v1";
+    const THEME_KEY = "llmops_roadmap_theme_v2";
+    const TOPIC_ID = "m3-t4";
+    const themeBtn = document.getElementById("theme-toggle");
+    function applyTheme(t) { document.documentElement.setAttribute("data-theme", t); themeBtn.textContent = t === "dark" ? "W3Schools Light" : "Dark mode"; localStorage.setItem(THEME_KEY, t); }
+    applyTheme(localStorage.getItem(THEME_KEY) || "light");
+    themeBtn.addEventListener("click", () => applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+    const toggleBtn = document.getElementById("toggle-complete");
+    function loadProgress() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; } }
+    function renderComplete() { const done = Boolean(loadProgress()[TOPIC_ID]); toggleBtn.textContent = done ? "Completed \u2713" : "Mark Completed"; toggleBtn.classList.toggle("done", done); }
+    toggleBtn.addEventListener("click", () => { const s = loadProgress(); s[TOPIC_ID] = !s[TOPIC_ID]; localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); renderComplete(); });
+    renderComplete();
+    let currentLesson = 0;
+    const panes = document.querySelectorAll(".lesson-pane");
+    const navBtns = document.querySelectorAll(".w3-nav-btn");
+    const prevBtn = document.getElementById("prev-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const counterEl = document.getElementById("lesson-counter");
+    function showLesson(idx) {
+      currentLesson = Math.max(0, Math.min(panes.length - 1, idx));
+      panes.forEach((p, i) => p.classList.toggle("active", i === currentLesson));
+      navBtns.forEach((b, i) => b.classList.toggle("active", i === currentLesson));
+      prevBtn.disabled = currentLesson === 0;
+      nextBtn.disabled = currentLesson === panes.length - 1;
+      counterEl.textContent = `Lesson ${currentLesson + 1} of ${panes.length}`;
+    }
+    navBtns.forEach((b) => b.addEventListener("click", () => showLesson(Number(b.dataset.lesson))));
+    prevBtn.addEventListener("click", () => showLesson(currentLesson - 1));
+    nextBtn.addEventListener("click", () => showLesson(currentLesson + 1));
+    showLesson(0);
+
+    const CI_DATA = {
+      pass: "Running Promptfoo (50 golden cases)...\nPassed: 48 / 50 (96.0%)\nThreshold: >= 90.0%\n\nStatus: GREEN CHECK \u2713 — Safe to merge & deploy!",
+      fail: "Running Promptfoo (50 golden cases)...\nPassed: 39 / 50 (78.0%)\nThreshold: >= 90.0%\n\nStatus: RED X — PR BLOCKED! Cheaper model broke 11 JSON schema & faithfulness tests."
+    };
+    function showCi(k) {
+      document.getElementById("ci-out").textContent = CI_DATA[k];
+      document.querySelectorAll(".ci-btn").forEach((b) => b.classList.toggle("btn-green", b.dataset.ci === k));
+    }
+    document.querySelectorAll(".ci-btn").forEach((b) => b.addEventListener("click", () => showCi(b.dataset.ci)));
+    showCi("pass");
+
+    document.querySelectorAll("pre.code-block").forEach((pre) => {
+      const wrap = document.createElement("div"); wrap.className = "code-wrap"; pre.parentNode.insertBefore(wrap, pre); wrap.appendChild(pre);
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "copy-btn"; btn.textContent = "Copy";
+      btn.addEventListener("click", async () => { try { await navigator.clipboard.writeText(pre.innerText); } catch {} btn.textContent = "Copied \u2713"; btn.classList.add("copied"); setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("copied"); }, 1500); });
+      wrap.appendChild(btn);
+    });
+  </script>
+</body>
+</html>

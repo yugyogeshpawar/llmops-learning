@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual API Keys &amp; Spend Caps — W3Schools Style Tutorial</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .w3-layout {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .w3-sidebar {
+      position: sticky;
+      top: 78px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    .w3-sidebar h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 0 0 10px 6px;
+    }
+    .w3-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .w3-nav-btn {
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .w3-nav-btn:hover {
+      background: var(--surface-2);
+    }
+    .w3-nav-btn.active {
+      background: var(--green);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .lesson-pane {
+      display: none;
+    }
+    .lesson-pane.active {
+      display: block;
+    }
+
+    .w3-example {
+      background: var(--surface-2);
+      border-left: 4px solid var(--green);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin: 14px 0;
+    }
+    .w3-example h4 {
+      margin: 0 0 8px 0;
+      font-size: 0.92rem;
+      color: var(--green);
+    }
+    .w3-note {
+      background: var(--amber-soft);
+      border-left: 4px solid var(--amber);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 14px 0;
+      font-size: 0.92rem;
+    }
+
+    .pager {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .btn-green {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+      font-weight: 600;
+    }
+    .btn-green.done {
+      background: var(--surface-2);
+      color: var(--green);
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .stat-box .label { font-size: 0.75rem; color: var(--muted); }
+    .stat-box .val { font-size: 1.05rem; font-weight: 700; font-family: ui-monospace, monospace; margin-top: 2px; }
+
+    .slider-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .slider-item label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      margin-bottom: 4px;
+    }
+    .slider-item input[type="range"] { width: 100%; accent-color: var(--green); }
+
+    pre.code-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      padding-right: 68px;
+      overflow-x: auto;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      margin: 8px 0 0 0;
+    }
+    .code-wrap {
+      position: relative;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .copy-btn:hover {
+      border-color: var(--green);
+      color: var(--green);
+    }
+    .copy-btn.copied {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+
+    @media (max-width: 820px) {
+      .w3-layout { grid-template-columns: 1fr; }
+      .w3-sidebar { position: static; }
+      .stats-row, .slider-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">M2 &bull; T2</span>
+        <div>
+          <h1>Virtual API Keys &amp; Spend Caps</h1>
+          <p class="subtitle">Per-Team Budgets, Model Allowlists &amp; Hard Cost Limits</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="toggle-complete" class="btn btn-green" type="button">Mark Completed</button>
+        <button id="theme-toggle" class="btn" type="button">Light mode</button>
+        <a class="btn" href="../index.html" style="text-decoration:none;">&larr; Roadmap</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="w3-layout">
+      <!-- Left W3Schools-style Menu -->
+      <aside class="w3-sidebar" aria-label="Lesson navigation">
+        <h3>Lessons</h3>
+        <div class="w3-nav">
+          <button class="w3-nav-btn active" data-lesson="0">1. Master vs. Virtual Keys</button>
+          <button class="w3-nav-btn" data-lesson="1">2. Spend Cap Simulator</button>
+          <button class="w3-nav-btn" data-lesson="2">3. Create Scoped Keys</button>
+          <button class="w3-nav-btn" data-lesson="3">4. Team Budgets &amp; Resets</button>
+          <button class="w3-nav-btn" data-lesson="4">5. Rotate &amp; Revoke Keys</button>
+          <button class="w3-nav-btn" data-lesson="5">6. Hands-On Lab: Hard Cap</button>
+        </div>
+      </aside>
+
+      <!-- Right Content Area -->
+      <div class="card" style="padding: 22px;">
+        <!-- LESSON 1 -->
+        <article class="lesson-pane active" data-lesson="0">
+          <h2>1. Master Key vs. Virtual Keys (Why Never Share Real Keys)</h2>
+          <p>
+            If you give teams your real <code>OPENAI_API_KEY</code> or LiteLLM <code>master_key</code>, two things go wrong fast:
+          </p>
+          <ul class="clean-list">
+            <li><strong>Runaway bill risk:</strong> One buggy <code>while True</code> loop in a staging pod can burn <strong>$5,000+ overnight</strong>.</li>
+            <li><strong>Zero attribution:</strong> At the end of the month, you see one giant invoice and cannot tell whether <em>Support Bot</em> or <em>Data Team</em> spent it.</li>
+          </ul>
+
+          <div class="w3-example">
+            <h4>How Virtual Keys Solve This</h4>
+            <svg viewBox="0 0 660 155" width="100%" height="auto" role="img" aria-label="Team virtual keys pass through LiteLLM Postgres budget check before reaching real vendor key" style="display:block; margin:8px 0;">
+              <defs>
+                <marker id="arrow-vk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#04AA6D" />
+                </marker>
+              </defs>
+              <rect x="10" y="18" width="170" height="50" rx="8" fill="#ffffff" stroke="#04AA6D" stroke-width="1.8" />
+              <text x="95" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Team A Virtual Key</text>
+              <text x="95" y="56" text-anchor="middle" font-size="10" fill="#4b5563">Cap: $50/mo &bull; fast-model</text>
+
+              <rect x="10" y="84" width="170" height="50" rx="8" fill="#ffffff" stroke="#04AA6D" stroke-width="1.8" />
+              <text x="95" y="106" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Team B Virtual Key</text>
+              <text x="95" y="122" text-anchor="middle" font-size="10" fill="#4b5563">Cap: $200/mo &bull; smart-model</text>
+
+              <line x1="180" y1="43" x2="245" y2="70" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow-vk)" />
+              <line x1="180" y1="109" x2="245" y2="82" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow-vk)" />
+
+              <rect x="250" y="36" width="190" height="80" rx="10" fill="#fff4a3" stroke="#b45309" stroke-width="2" />
+              <text x="345" y="62" text-anchor="middle" font-size="12.5" font-weight="700" fill="#111827">LiteLLM + Postgres</text>
+              <text x="345" y="80" text-anchor="middle" font-size="10" fill="#4b5563">Checks spend &lt; max_budget</text>
+              <text x="345" y="96" text-anchor="middle" font-size="10" fill="#b45309">Blocks if over cap!</text>
+
+              <line x1="440" y1="76" x2="495" y2="76" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow-vk)" />
+
+              <rect x="500" y="46" width="150" height="60" rx="8" fill="#d1fae5" stroke="#04AA6D" stroke-width="1.8" />
+              <text x="575" y="72" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">1 Real Vendor Key</text>
+              <text x="575" y="89" text-anchor="middle" font-size="10" fill="#065f46">Stored safely in Gateway</text>
+            </svg>
+          </div>
+
+          <div class="w3-note">
+            <strong>Golden Rule:</strong> Real vendor keys (<code>OPENAI_API_KEY</code>) live <strong>only</strong> inside the AI Gateway. Developers only ever receive scoped <strong>Virtual Keys</strong>.
+          </div>
+        </article>
+
+        <!-- LESSON 2 -->
+        <article class="lesson-pane" data-lesson="1">
+          <h2>2. Interactive Spend Cap Simulator</h2>
+          <p>
+            See how LiteLLM enforces a <strong>hard spend cap</strong> before forwarding a request to the model:
+          </p>
+          <div class="w3-example">
+            <h4>Test Budget Enforcement</h4>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <button class="btn btn-green bud-preset" data-max="50" data-spend="18" type="button">Healthy ($18 / $50)</button>
+              <button class="btn bud-preset" data-max="50" data-spend="46" type="button">Near Cap ($46 / $50)</button>
+              <button class="btn bud-preset" data-max="50" data-spend="51" type="button">Over Cap ($51 / $50)</button>
+            </div>
+            <div class="slider-grid">
+              <div class="slider-item">
+                <label><span>Max Budget ($)</span><strong id="lbl-max">$50</strong></label>
+                <input id="sl-max" type="range" min="10" max="200" step="5" value="50" />
+              </div>
+              <div class="slider-item">
+                <label><span>Current Spend ($)</span><strong id="lbl-spend">$18</strong></label>
+                <input id="sl-spend" type="range" min="0" max="210" step="1" value="18" />
+              </div>
+            </div>
+            <div style="margin-top:12px;">
+              <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:4px;">
+                <span><strong>Budget Used</strong></span>
+                <span id="bud-pct-lbl" class="mono">36%</span>
+              </div>
+              <div style="height:14px;background:var(--surface);border:1px solid var(--border);border-radius:999px;overflow:hidden;">
+                <div id="bud-bar" style="height:100%;width:36%;background:var(--green);transition:width 0.15s;"></div>
+              </div>
+            </div>
+            <div class="stats-row">
+              <div class="stat-box"><div class="label">Remaining</div><div class="val" id="bud-rem">$32.00</div></div>
+              <div class="stat-box"><div class="label">Gateway Decision</div><div class="val" id="bud-status">200 ALLOW</div></div>
+              <div class="stat-box"><div class="label">Alert Level</div><div class="val" id="bud-alert">OK</div></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- LESSON 3 -->
+        <article class="lesson-pane" data-lesson="2">
+          <h2>3. Creating Scoped Virtual Keys (<code>/key/generate</code>)</h2>
+          <p>
+            Every Virtual Key can lock down <strong>four things</strong> at once: who owns it (<code>key_alias</code> / <code>team_id</code>), max dollar spend (<code>max_budget</code>), allowed models (<code>models</code>), and speed limits (<code>tpm_limit</code> / <code>rpm_limit</code>).
+          </p>
+          <div class="w3-example">
+            <h4>Generate a Scoped Key via Admin API</h4>
+            <pre class="code-block"><code>curl -s -X POST http://localhost:4000/key/generate \
+  -H "Authorization: Bearer sk-admin-local-1234" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "key_alias": "checkout-bot-prod",
+    "team_id": "checkout-team",
+    "max_budget": 50.00,
+    "budget_duration": "30d",
+    "models": ["fast-local"],
+    "rpm_limit": 60,
+    "tpm_limit": 50000
+  }'</code></pre>
+            <ul class="clean-list" style="margin-top:8px;">
+              <li><code>"models": ["fast-local"]</code> &mdash; Even if the developer asks for an expensive model, the gateway blocks it.</li>
+              <li><code>"budget_duration": "30d"</code> &mdash; Automatically resets spend to <code>$0</code> every 30 days.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- LESSON 4 -->
+        <article class="lesson-pane" data-lesson="3">
+          <h2>4. Team Budgets &amp; Auto-Resetting Caps (<code>/team/new</code>)</h2>
+          <p>
+            In larger orgs, you don't manage 100 individual developer budgets manually. Instead, you create a <strong>Team</strong> with a shared monthly budget, and issue multiple Virtual Keys inside that team.
+          </p>
+          <div class="w3-example">
+            <h4>Create a Team with a $200 Monthly Cap</h4>
+            <pre class="code-block"><code>curl -s -X POST http://localhost:4000/team/new \
+  -H "Authorization: Bearer sk-admin-local-1234" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "team_alias": "platform-engineering",
+    "max_budget": 200.00,
+    "budget_duration": "30d",
+    "models": ["fast-local", "private-local"]
+  }'</code></pre>
+          </div>
+          <div class="w3-note">
+            <strong>Two-Layer Protection:</strong> If a team has 5 microservices, each key can have a <code>$50</code> cap while the whole team has a <code>$200</code> cap. Whichever limit hits first blocks extra spend!
+          </div>
+        </article>
+
+        <!-- LESSON 5 -->
+        <article class="lesson-pane" data-lesson="4">
+          <h2>5. Key Lifecycle: Inspect, Top-Up &amp; Revoke</h2>
+          <p>
+            Because Virtual Keys live in PostgreSQL, you can inspect, raise a budget, or revoke a leaked key in 1 second—without touching your upstream OpenAI/Anthropic accounts.
+          </p>
+          <div class="w3-example">
+            <h4>Day-2 Operations Commands</h4>
+            <pre class="code-block"><code># 1. Check live spend &amp; remaining budget for a key
+curl -s "http://localhost:4000/key/info?key=&lt;VIRTUAL_KEY&gt;" \
+  -H "Authorization: Bearer sk-admin-local-1234"
+
+# 2. Increase a key's budget to $100
+curl -s -X POST http://localhost:4000/key/update \
+  -H "Authorization: Bearer sk-admin-local-1234" \
+  -H "Content-Type: application/json" \
+  -d '{"key": "&lt;VIRTUAL_KEY&gt;", "max_budget": 100.00}'
+
+# 3. Immediately revoke a leaked key
+curl -s -X POST http://localhost:4000/key/delete \
+  -H "Authorization: Bearer sk-admin-local-1234" \
+  -H "Content-Type: application/json" \
+  -d '{"keys": ["&lt;VIRTUAL_KEY&gt;"]}'</code></pre>
+          </div>
+        </article>
+
+        <!-- LESSON 6 -->
+        <article class="lesson-pane" data-lesson="5">
+          <h2>6. Hands-On Lab: Trigger a Hard Spend Cap Locally</h2>
+          <p>
+            Let's prove the hard spend cap works by creating a key with a tiny <strong>$0.001</strong> budget on your local LiteLLM + Postgres stack and watching it block requests automatically.
+          </p>
+
+          <div class="w3-example">
+            <h4>Step 1: Create a Key with <code>max_budget: 0.001</code></h4>
+            <p class="muted small">Make sure your <code>config.yaml</code> has <code>input_cost_per_token</code> &amp; <code>output_cost_per_token</code> set (from Module 1, Topic 1).</p>
+            <pre class="code-block"><code>curl -s -X POST http://localhost:4000/key/generate \
+  -H "Authorization: Bearer sk-admin-local-1234" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "key_alias": "tiny-cap-test",
+    "max_budget": 0.001
+  }'</code></pre>
+          </div>
+
+          <div class="w3-example">
+            <h4>Step 2: Send 2&ndash;3 Prompts Until It Blocks</h4>
+            <pre class="code-block"><code>curl -i -s -X POST http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer &lt;TINY_CAP_KEY&gt;" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"my-local-llm","max_tokens":120,"messages":[{"role":"user","content":"Explain Docker in 4 sentences."}]}'</code></pre>
+            <p class="muted small" style="margin-top:8px;"><strong>Expected Output:</strong> The first call succeeds (<code>200 OK</code>) and adds ~<code>$0.001+</code> to <code>spend</code>. The very next call returns <code>400 / Budget Exceeded</code> and never reaches Ollama!</p>
+          </div>
+
+          <div class="w3-note">
+            <strong>Common Issues &amp; Quick Fixes:</strong>
+            <ul class="clean-list" style="margin-top:6px;">
+              <li><strong>Key never hits budget:</strong> Check that <code>model_info.input_cost_per_token</code> and <code>output_cost_per_token</code> are set in <code>config.yaml</code> (otherwise local Ollama cost defaults to <code>$0</code>).</li>
+              <li><strong><code>/key/generate</code> fails:</strong> Confirm Postgres is running (<code>docker compose ps</code>) and <code>DATABASE_URL</code> is set on the <code>litellm</code> container.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- W3Schools Previous / Next Buttons -->
+        <div class="pager">
+          <button id="prev-btn" class="btn" type="button">&laquo; Previous</button>
+          <span id="lesson-counter" class="mono">Lesson 1 of 6</span>
+          <button id="next-btn" class="btn btn-green" type="button">Next &raquo;</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "llmops_roadmap_progress_v1";
+    const THEME_KEY = "llmops_roadmap_theme_v2";
+    const TOPIC_ID = "m2-t2";
+
+    // Theme (default: W3Schools light)
+    const themeBtn = document.getElementById("theme-toggle");
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      themeBtn.textContent = t === "dark" ? "W3Schools Light" : "Dark mode";
+      localStorage.setItem(THEME_KEY, t);
+    }
+    applyTheme(localStorage.getItem(THEME_KEY) || "light");
+    themeBtn.addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") || "light";
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
+
+    // Completion sync
+    const toggleBtn = document.getElementById("toggle-complete");
+    function loadProgress() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; }
+    }
+    function renderComplete() {
+      const done = Boolean(loadProgress()[TOPIC_ID]);
+      toggleBtn.textContent = done ? "Completed \u2713" : "Mark Completed";
+      toggleBtn.classList.toggle("done", done);
+    }
+    toggleBtn.addEventListener("click", () => {
+      const s = loadProgress();
+      s[TOPIC_ID] = !s[TOPIC_ID];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+      renderComplete();
+    });
+    renderComplete();
+
+    // W3Schools Lesson Navigation
+    let currentLesson = 0;
+    const panes = document.querySelectorAll(".lesson-pane");
+    const navBtns = document.querySelectorAll(".w3-nav-btn");
+    const prevBtn = document.getElementById("prev-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const counterEl = document.getElementById("lesson-counter");
+
+    function showLesson(idx) {
+      currentLesson = Math.max(0, Math.min(panes.length - 1, idx));
+      panes.forEach((p, i) => p.classList.toggle("active", i === currentLesson));
+      navBtns.forEach((b, i) => b.classList.toggle("active", i === currentLesson));
+      prevBtn.disabled = currentLesson === 0;
+      nextBtn.disabled = currentLesson === panes.length - 1;
+      counterEl.textContent = `Lesson ${currentLesson + 1} of ${panes.length}`;
+    }
+    navBtns.forEach((b) => b.addEventListener("click", () => showLesson(Number(b.dataset.lesson))));
+    prevBtn.addEventListener("click", () => showLesson(currentLesson - 1));
+    nextBtn.addEventListener("click", () => showLesson(currentLesson + 1));
+    showLesson(0);
+
+    // Lesson 2: Spend Cap Simulator
+    const slMax = document.getElementById("sl-max");
+    const slSpend = document.getElementById("sl-spend");
+    function updateBudgetSim() {
+      const maxB = Number(slMax.value);
+      const spend = Number(slSpend.value);
+      document.getElementById("lbl-max").textContent = `$${maxB}`;
+      document.getElementById("lbl-spend").textContent = `$${spend}`;
+
+      const pct = Math.min(100, Math.round((spend / maxB) * 100));
+      const rem = Math.max(0, maxB - spend);
+      const bar = document.getElementById("bud-bar");
+      bar.style.width = `${pct}%`;
+      document.getElementById("bud-pct-lbl").textContent = `${Math.round((spend / maxB) * 100)}%`;
+      document.getElementById("bud-rem").textContent = `$${rem.toFixed(2)}`;
+
+      const statusEl = document.getElementById("bud-status");
+      const alertEl = document.getElementById("bud-alert");
+      if (spend >= maxB) {
+        bar.style.background = "#ef4444";
+        statusEl.textContent = "BLOCKED";
+        statusEl.style.color = "#ef4444";
+        alertEl.textContent = "Hard Cap Hit";
+        alertEl.style.color = "#ef4444";
+      } else if (pct >= 80) {
+        bar.style.background = "#f59e0b";
+        statusEl.textContent = "200 ALLOW";
+        statusEl.style.color = "#04AA6D";
+        alertEl.textContent = "Slack Alert (>80%)";
+        alertEl.style.color = "#b45309";
+      } else {
+        bar.style.background = "#04AA6D";
+        statusEl.textContent = "200 ALLOW";
+        statusEl.style.color = "#04AA6D";
+        alertEl.textContent = "Healthy";
+        alertEl.style.color = "#04AA6D";
+      }
+    }
+    [slMax, slSpend].forEach((el) => el.addEventListener("input", updateBudgetSim));
+    document.querySelectorAll(".bud-preset").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        slMax.value = btn.dataset.max;
+        slSpend.value = btn.dataset.spend;
+        updateBudgetSim();
+      });
+    });
+    updateBudgetSim();
+
+    // Add Copy button to every code block
+    document.querySelectorAll("pre.code-block").forEach((pre) => {
+      const wrap = document.createElement("div");
+      wrap.className = "code-wrap";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "copy-btn";
+      btn.textContent = "Copy";
+      btn.addEventListener("click", async () => {
+        const text = pre.innerText;
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        btn.textContent = "Copied \u2713";
+        btn.classList.add("copied");
+        setTimeout(() => {
+          btn.textContent = "Copy";
+          btn.classList.remove("copied");
+        }, 1500);
+      });
+      wrap.appendChild(btn);
+    });
+  </script>
+</body>
+</html>

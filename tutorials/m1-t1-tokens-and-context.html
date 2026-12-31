@@ -3,67 +3,114 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tutorial: Tokens, Tokenization &amp; Context Window Limits</title>
+  <title>Tokens &amp; Context Windows — W3Schools Style Tutorial</title>
   <link rel="stylesheet" href="../styles.css" />
   <style>
-    .tutorial-nav {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
+    .w3-layout {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
     }
-    .tutorial-nav a {
-      color: var(--accent);
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 0.9rem;
-    }
-    .tutorial-nav a:hover {
-      text-decoration: underline;
-    }
-    .level-badge {
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      padding: 3px 9px;
-      border-radius: 999px;
+    .w3-sidebar {
+      position: sticky;
+      top: 78px;
+      background: var(--surface);
       border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    .w3-sidebar h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 0 0 10px 6px;
+    }
+    .w3-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .w3-nav-btn {
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .w3-nav-btn:hover {
       background: var(--surface-2);
     }
-    .level-basic { color: var(--green); border-color: color-mix(in srgb, var(--green) 40%, transparent); background: var(--green-soft); }
-    .level-inter { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: var(--accent-soft); }
-    .level-adv { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 40%, transparent); background: var(--amber-soft); }
+    .w3-nav-btn.active {
+      background: var(--green);
+      color: #fff;
+      font-weight: 600;
+    }
 
-    .section-title-row {
+    .lesson-pane {
+      display: none;
+    }
+    .lesson-pane.active {
+      display: block;
+    }
+
+    .w3-example {
+      background: var(--surface-2);
+      border-left: 4px solid var(--green);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin: 14px 0;
+    }
+    .w3-example h4 {
+      margin: 0 0 8px 0;
+      font-size: 0.92rem;
+      color: var(--green);
+    }
+    .w3-note {
+      background: var(--amber-soft);
+      border-left: 4px solid var(--amber);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 14px 0;
+      font-size: 0.92rem;
+    }
+
+    .pager {
       display: flex;
+      justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
     }
-    .section-title-row h2 {
-      margin: 0;
+    .btn-green {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+      font-weight: 600;
     }
+    .btn-green.done {
+      background: var(--surface-2);
+      color: var(--green);
+    }
+
     .token-chips {
       display: flex;
       flex-wrap: wrap;
       gap: 4px;
-      padding: 12px;
-      background: var(--surface-2);
+      padding: 10px;
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 8px;
-      min-height: 54px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.84rem;
+      min-height: 44px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.85rem;
     }
-    .tok {
-      padding: 2px 6px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      white-space: pre;
-    }
+    .tok { padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border); white-space: pre; }
     .tok-0 { background: rgba(59, 130, 246, 0.18); }
     .tok-1 { background: rgba(16, 185, 129, 0.18); }
     .tok-2 { background: rgba(245, 158, 11, 0.18); }
@@ -71,51 +118,40 @@
 
     textarea.demo-input {
       width: 100%;
-      min-height: 86px;
-      padding: 10px 12px;
+      min-height: 70px;
+      padding: 10px;
       border-radius: 8px;
       border: 1px solid var(--border);
-      background: var(--surface-2);
+      background: var(--surface);
       color: var(--text);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-family: ui-monospace, monospace;
       font-size: 0.86rem;
-      resize: vertical;
     }
+
     .stats-row {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
       margin-top: 10px;
     }
     .stat-box {
-      background: var(--surface-2);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 10px 12px;
+      padding: 10px;
     }
     .stat-box .label { font-size: 0.75rem; color: var(--muted); }
     .stat-box .val { font-size: 1.05rem; font-weight: 700; font-family: ui-monospace, monospace; margin-top: 2px; }
 
     .stacked-bar {
       display: flex;
-      height: 28px;
+      height: 26px;
       border-radius: 8px;
       overflow: hidden;
       border: 1px solid var(--border);
-      background: var(--surface-2);
       margin: 10px 0;
     }
-    .seg {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: #fff;
-      white-space: nowrap;
-      overflow: hidden;
-      transition: width 0.2s ease;
-    }
+    .seg { display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; color: #fff; }
     .seg-sys { background: #3b82f6; }
     .seg-rag { background: #10b981; }
     .seg-hist { background: #8b5cf6; }
@@ -131,52 +167,52 @@
     .slider-item label {
       display: flex;
       justify-content: space-between;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       margin-bottom: 4px;
     }
-    .slider-item input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-    }
+    .slider-item input[type="range"] { width: 100%; accent-color: var(--green); }
 
     pre.code-block {
-      background: var(--surface-2);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 14px;
+      padding: 12px;
+      padding-right: 68px;
       overflow-x: auto;
       font-size: 0.84rem;
       line-height: 1.5;
-      margin: 10px 0 0 0;
+      margin: 8px 0 0 0;
     }
-    .chart-wrap {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      margin-top: 10px;
+    .code-wrap {
+      position: relative;
     }
-    .complete-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-      border-color: color-mix(in srgb, var(--green) 40%, var(--border));
-    }
-    .btn-primary {
-      background: var(--green);
-      color: #fff;
-      border-color: var(--green);
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
       font-weight: 600;
-    }
-    .btn-primary.done {
+      border-radius: 6px;
+      border: 1px solid var(--border);
       background: var(--surface-2);
-      color: var(--green);
-      border-color: var(--green);
+      color: var(--text);
+      cursor: pointer;
     }
-    @media (max-width: 720px) {
-      .stats-row, .slider-grid { grid-template-columns: 1fr 1fr; }
+    .copy-btn:hover {
+      border-color: var(--green);
+      color: var(--green);
+    }
+    .copy-btn.copied {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+
+    @media (max-width: 820px) {
+      .w3-layout { grid-template-columns: 1fr; }
+      .w3-sidebar { position: static; }
+      .stats-row, .slider-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -186,306 +222,534 @@
       <div class="brand">
         <span class="brand-badge">M1 &bull; T1</span>
         <div>
-          <h1>Tokens, Tokenization &amp; Context Window Limits</h1>
-          <p class="subtitle">Module 1: LLM Mechanics for Platform Engineers (Basic &rarr; Production)</p>
+          <h1>Tokens &amp; Context Windows</h1>
+          <p class="subtitle">Simple Step-by-Step Guide (Basic &rarr; Production)</p>
         </div>
       </div>
       <div class="topbar-actions">
+        <button id="toggle-complete" class="btn btn-green" type="button">Mark Completed</button>
         <button id="theme-toggle" class="btn" type="button">Light mode</button>
-        <a class="btn" href="../index.html" style="text-decoration:none;">&larr; Back to Roadmap</a>
+        <a class="btn" href="../index.html" style="text-decoration:none;">&larr; Roadmap</a>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- Session / Completion Banner -->
-    <section class="card complete-bar">
-      <div>
-        <strong>Session Status: <span id="session-status" class="mono">In Progress</span></strong>
-        <p class="muted small" style="margin-top:4px;">Synced with your main roadmap progress in <code>localStorage</code>.</p>
-      </div>
-      <button id="toggle-complete" class="btn btn-primary" type="button">Mark Topic as Completed</button>
-    </section>
+    <div class="w3-layout">
+      <!-- Left W3Schools-style Menu -->
+      <aside class="w3-sidebar" aria-label="Lesson navigation">
+        <h3>Lessons</h3>
+        <nav class="w3-nav">
+          <button class="w3-nav-btn active" data-lesson="0" type="button">1. What is a Token?</button>
+          <button class="w3-nav-btn" data-lesson="1" type="button">2. Context Window</button>
+          <button class="w3-nav-btn" data-lesson="2" type="button">3. Cost Calculator</button>
+          <button class="w3-nav-btn" data-lesson="3" type="button">4. Speed &amp; GPU Memory</button>
+          <button class="w3-nav-btn" data-lesson="4" type="button">5. Production Code</button>
+          <button class="w3-nav-btn" data-lesson="5" type="button">6. Docker + LiteLLM Lab</button>
+        </nav>
+      </aside>
 
-    <!-- LEVEL 1: BASIC -->
-    <section class="card">
-      <div class="section-title-row">
-        <span class="level-badge level-basic">1. Basic</span>
-        <h2>What Is a Token? (And Why Models Don't Read Words)</h2>
-      </div>
-      <p>
-        LLMs do not read English words or single characters. Before text enters the neural network, a <strong>tokenizer</strong> splits it into integer IDs representing common character sequences called <strong>tokens</strong> (most modern LLMs use <strong>BPE — Byte Pair Encoding</strong>).
-      </p>
-      <ul class="clean-list">
-        <li><strong>English prose rule of thumb:</strong> <code>1 token &approx; 4 characters &approx; 0.75 words</code> (1,000 tokens &approx; 750 words).</li>
-        <li><strong>Whitespace &amp; JSON overhead:</strong> Every indentation space, quote, brace, and newline can burn extra tokens. Pretty-printed JSON often costs <strong>20&ndash;40% more tokens</strong> than compact JSON.</li>
-        <li><strong>Code &amp; non-English text:</strong> Rare symbols and non-Latin scripts split into smaller chunks, increasing token count per character.</li>
-      </ul>
+      <!-- Main Lesson Content -->
+      <div class="card">
+        <!-- LESSON 1 -->
+        <article class="lesson-pane active" data-lesson="0">
+          <h2>1. What is a Token?</h2>
+          <p>An LLM does not read full words. It breaks your text into small pieces called <strong>tokens</strong>.</p>
+          <ul class="clean-list">
+            <li><strong>1 token</strong> is roughly <strong>4 characters</strong> (or 3/4 of an English word).</li>
+            <li>Spaces, commas, and JSON brackets also count as tokens.</li>
+            <li>Different models (OpenAI, Gemini, Llama) split the same text slightly differently.</li>
+          </ul>
 
-      <h3 style="margin-top:16px; font-size:0.95rem;">Interactive Tokenization Visualizer (Approximate BPE)</h3>
-      <p class="muted small" style="margin-bottom:8px;">Edit the text or switch presets to see how prose vs. JSON vs. Python code splits into tokens and impacts cost.</p>
-      <div class="pill-group" style="margin-bottom:8px;">
-        <button class="btn btn-sm preset-btn" data-preset="prose" type="button">English Prose</button>
-        <button class="btn btn-sm preset-btn" data-preset="json" type="button">Pretty JSON (Expensive)</button>
-        <button class="btn btn-sm preset-btn" data-preset="compact" type="button">Compact JSON</button>
-        <button class="btn btn-sm preset-btn" data-preset="code" type="button">Python Code</button>
-      </div>
-      <textarea id="tok-input" class="demo-input" aria-label="Text to tokenize"></textarea>
-      <div id="tok-chips" class="token-chips" style="margin-top:10px;"></div>
-      <div class="stats-row">
-        <div class="stat-box"><div class="label">Characters</div><div class="val" id="stat-chars">0</div></div>
-        <div class="stat-box"><div class="label">Est. Tokens</div><div class="val" id="stat-tokens">0</div></div>
-        <div class="stat-box"><div class="label">Chars / Token</div><div class="val" id="stat-ratio">0</div></div>
-        <div class="stat-box"><div class="label">Cost @ 1M calls ($2.50/1M)</div><div class="val" id="stat-cost">$0</div></div>
-      </div>
-    </section>
-
-    <!-- LEVEL 2: INTERMEDIATE -->
-    <section class="card">
-      <div class="section-title-row">
-        <span class="level-badge level-inter">2. Intermediate</span>
-        <h2>Context Window Limits &amp; Token Budgeting</h2>
-      </div>
-      <p>
-        The <strong>context window</strong> (e.g., <code>8K</code>, <code>32K</code>, <code>128K</code>, <code>200K</code>) is the hard ceiling for <strong>input + output combined</strong> on a single request. If <code>input_tokens + max_tokens &gt; context_window</code>, the inference server or API rejects the request with <code>400 context_length_exceeded</code>.
-      </p>
-
-      <div class="chart-wrap">
-        <div class="card-header" style="margin-bottom:4px;">
-          <strong>Interactive Context Window Budget Simulator (128K Window)</strong>
-          <span id="ctx-total-label" class="mono">0 / 128,000 tokens</span>
-        </div>
-        <div class="stacked-bar" id="ctx-bar">
-          <div class="seg seg-sys" id="seg-sys">Sys</div>
-          <div class="seg seg-rag" id="seg-rag">RAG</div>
-          <div class="seg seg-hist" id="seg-hist">Hist</div>
-          <div class="seg seg-out" id="seg-out">Out</div>
-        </div>
-        <p id="ctx-warning" class="small" style="margin:4px 0 0 0;"></p>
-
-        <div class="slider-grid">
-          <div class="slider-item">
-            <label><span>System Prompt + Tools</span><span id="val-sys" class="mono">4,000</span></label>
-            <input id="sl-sys" type="range" min="500" max="20000" step="500" value="4000" />
+          <div class="w3-example">
+            <h4>Try It Yourself: See How Text Splits into Tokens</h4>
+            <div class="pill-group" style="margin-bottom:8px;">
+              <button class="btn btn-sm preset-btn" data-preset="prose" type="button">Simple English</button>
+              <button class="btn btn-sm preset-btn" data-preset="json" type="button">Pretty JSON</button>
+              <button class="btn btn-sm preset-btn" data-preset="compact" type="button">Compact JSON</button>
+            </div>
+            <textarea id="tok-input" class="demo-input" aria-label="Text to tokenize"></textarea>
+            <div id="tok-chips" class="token-chips" style="margin-top:8px;"></div>
+            <div class="stats-row">
+              <div class="stat-box"><div class="label">Characters</div><div class="val" id="stat-chars">0</div></div>
+              <div class="stat-box"><div class="label">Est. Tokens</div><div class="val" id="stat-tokens">0</div></div>
+              <div class="stat-box"><div class="label">Words</div><div class="val" id="stat-words">0</div></div>
+            </div>
           </div>
-          <div class="slider-item">
-            <label><span>RAG Retrieved Chunks</span><span id="val-rag" class="mono">24,000</span></label>
-            <input id="sl-rag" type="range" min="0" max="90000" step="2000" value="24000" />
+
+          <div class="w3-note">
+            <strong>Key Takeaway:</strong> Pretty JSON uses more spaces and newlines, so it costs more tokens than compact text.
           </div>
-          <div class="slider-item">
-            <label><span>Chat History</span><span id="val-hist" class="mono">16,000</span></label>
-            <input id="sl-hist" type="range" min="0" max="80000" step="2000" value="16000" />
+        </article>
+
+        <!-- LESSON 2 -->
+        <article class="lesson-pane" data-lesson="1">
+          <h2>2. What is a Context Window?</h2>
+          <p>A <strong>context window</strong> is the total memory limit (in tokens) an LLM can read and write in <strong>one single request</strong>.</p>
+          <div class="w3-example">
+            <h4>Simple Rule</h4>
+            <p style="margin:0;"><code>System Prompt + RAG Docs + Chat History + Output &le; Context Limit</code></p>
           </div>
-          <div class="slider-item">
-            <label><span>Reserved <code>max_tokens</code> (Output)</span><span id="val-out" class="mono">4,096</span></label>
-            <input id="sl-out" type="range" min="256" max="16384" step="256" value="4096" />
+          <ul class="clean-list">
+            <li><strong>Why it grows:</strong> In a chat, every new question sends the previous messages again, so token count goes up on each turn.</li>
+            <li><strong>What happens if it overflows:</strong> If total tokens go over the limit (e.g., <code>128,000</code>), the API returns a <code>400</code> error.</li>
+            <li><strong>How you manage a full context (3 simple ways):</strong>
+              <ul class="clean-list" style="margin-top:6px;">
+                <li><strong>Sliding Window:</strong> Keep only the last 5&ndash;10 messages and drop older chat turns.</li>
+                <li><strong>Summarization:</strong> Compress older chat history into 1 short summary paragraph before sending.</li>
+                <li><strong>Token Budgeting / Truncation:</strong> Count tokens first (with <code>tiktoken</code>) and trim extra RAG chunks so you never hit a <code>400</code> error.</li>
+              </ul>
+            </li>
+            <li><strong>Why bigger isn't always better:</strong> Large contexts slow down the first reply (TTFT), use more GPU memory (KV Cache in self-hosted models like vLLM), and can cause the model to miss details in the middle (<em>Lost in the Middle</em>).</li>
+            <li><strong>How you control it (via Settings):</strong> You set rules in your app or <strong>LiteLLM</strong> (like <code>max_tokens</code> caps and <code>tpm_limit</code>) so the gateway enforces them automatically.</li>
+          </ul>
+
+          <div class="w3-example">
+            <h4>Examples: How Context Management Works in Practice</h4>
+            <ul class="clean-list" style="margin-top:0;">
+              <li><strong>Sliding Window Example:</strong> Your chat has 20 messages (<code>18,000 tokens</code>). You keep only the <code>System Prompt</code> + the <strong>last 6 messages</strong> (<code>3,500 tokens</code>) and drop the older 14 messages.</li>
+              <li><strong>Summarization Example:</strong> Messages 1&ndash;14 (<code>12,000 tokens</code>) are summarized into one line: <em>"User is a DevOps engineer setting up LiteLLM with local Ollama."</em> (<code>15 tokens</code>), then sent with the latest 2 messages.</li>
+              <li><strong>Token Budgeting Example:</strong> Model limit is <code>128,000</code>, System is <code>2,000</code>, and <code>max_tokens</code> is <code>4,000</code> &rarr; you have <code>122,000</code> tokens left for RAG. If RAG returns <code>130,000</code> tokens, your code drops the lowest-scored chunks before calling the API so it never throws a <code>400</code> error.</li>
+            </ul>
           </div>
-        </div>
-      </div>
 
-      <h3 style="margin-top:16px; font-size:0.95rem;">Tokenizer Mismatch Trap Across Providers</h3>
-      <p class="muted small">
-        OpenAI (<code>o200k_base</code>), Llama 3, Qwen, and Gemini use <strong>different tokenizers</strong>. Never hardcode one tokenizer to enforce strict limits for another model—estimate pre-flight in your AI Gateway (e.g., LiteLLM) and reconcile with actual <code>usage.prompt_tokens</code> from the response.
-      </p>
-    </section>
+          <div class="w3-example">
+            <h4>Try It Yourself: 128K Context Budget Simulator</h4>
+            <div class="card-header" style="margin-bottom:4px;">
+              <span>Total Used:</span>
+              <span id="ctx-total-label" class="mono">0 / 128,000</span>
+            </div>
+            <div class="stacked-bar">
+              <div class="seg seg-sys" id="seg-sys">Sys</div>
+              <div class="seg seg-rag" id="seg-rag">RAG</div>
+              <div class="seg seg-hist" id="seg-hist">Hist</div>
+              <div class="seg seg-out" id="seg-out">Out</div>
+            </div>
+            <p id="ctx-warning" class="small"></p>
+            <div class="slider-grid">
+              <div class="slider-item">
+                <label><span>System Prompt</span><span id="val-sys" class="mono">4,000</span></label>
+                <input id="sl-sys" type="range" min="500" max="20000" step="500" value="4000" />
+              </div>
+              <div class="slider-item">
+                <label><span>RAG Chunks</span><span id="val-rag" class="mono">24,000</span></label>
+                <input id="sl-rag" type="range" min="0" max="90000" step="2000" value="24000" />
+              </div>
+              <div class="slider-item">
+                <label><span>Chat History</span><span id="val-hist" class="mono">16,000</span></label>
+                <input id="sl-hist" type="range" min="0" max="80000" step="2000" value="16000" />
+              </div>
+              <div class="slider-item">
+                <label><span>Max Output</span><span id="val-out" class="mono">4,096</span></label>
+                <input id="sl-out" type="range" min="256" max="16384" step="256" value="4096" />
+              </div>
+            </div>
+          </div>
+        </article>
 
-    <!-- LEVEL 3: ADVANCED / PRODUCTION LLMOPS -->
-    <section class="card">
-      <div class="section-title-row">
-        <span class="level-badge level-adv">3. Advanced &bull; Production LLMOps</span>
-        <h2>Why Long Contexts Hurt Latency, GPU VRAM &amp; Reliability</h2>
-      </div>
-      <p>
-        Even when a model advertises a <code>128K</code> or <code>1M</code> context window, stuffing it in production creates three major platform bottlenecks:
-      </p>
-      <ul class="clean-list">
-        <li><strong>1. Prefill Latency (TTFT):</strong> Processing input tokens is compute-bound. Doubling input from 4K to 64K tokens dramatically increases <strong>Time to First Token (TTFT)</strong>.</li>
-        <li><strong>2. GPU KV-Cache Memory (Self-Hosted vLLM):</strong> Every active token in a request stores Key/Value tensors in GPU VRAM. Long contexts consume massive KV-cache, shrinking max concurrent batch size and triggering queue delays or OOMs.</li>
-        <li><strong>3. "Lost in the Middle" + Token Cost:</strong> Models attend best to the start and end of prompts; stuffing 80K of noisy RAG chunks hurts accuracy while multiplying input spend.</li>
-      </ul>
+        <!-- LESSON 3 -->
+        <article class="lesson-pane" data-lesson="2">
+          <h2>3. How Prompt Cost is Calculated</h2>
+          <p>You pay for <strong>both</strong> what you send (Input) and what the model replies (Output). Prices are always given per <strong>1 Million (1M) tokens</strong>.</p>
 
-      <!-- SVG Graph: KV Cache VRAM & TTFT Scaling -->
-      <div class="chart-wrap">
-        <strong style="font-size:0.9rem;">Graph: How Context Length Impacts KV-Cache VRAM &amp; Prefill TTFT (Llama-3-8B / FP16)</strong>
-        <svg viewBox="0 0 680 230" width="100%" height="auto" role="img" aria-label="Context length vs KV cache VRAM and TTFT chart" style="margin-top:10px; display:block;">
-          <!-- Axes -->
-          <line x1="60" y1="20" x2="60" y2="185" stroke="#475569" stroke-width="1.5" />
-          <line x1="60" y1="185" x2="640" y2="185" stroke="#475569" stroke-width="1.5" />
-          <!-- Grid lines -->
-          <line x1="60" y1="145" x2="640" y2="145" stroke="#26324a" stroke-dasharray="4 4" />
-          <line x1="60" y1="105" x2="640" y2="105" stroke="#26324a" stroke-dasharray="4 4" />
-          <line x1="60" y1="65" x2="640" y2="65" stroke="#26324a" stroke-dasharray="4 4" />
-          <line x1="60" y1="25" x2="640" y2="25" stroke="#26324a" stroke-dasharray="4 4" />
+          <div class="w3-example">
+            <h4>Simple Formula</h4>
+            <ul class="clean-list" style="margin-top:0;">
+              <li><strong>Input Cost</strong> = <code>(Input Tokens &divide; 1,000,000) &times; Input Rate</code></li>
+              <li><strong>Output Cost</strong> = <code>(Output Tokens &divide; 1,000,000) &times; Output Rate</code></li>
+              <li><strong>Total Cost</strong> = <code>Input Cost + Output Cost</code></li>
+            </ul>
+          </div>
 
-          <!-- Bars: KV-cache VRAM per 32 concurrent requests (normalized visual) -->
-          <rect x="95"  y="175" width="38" height="10" fill="#3b82f6" rx="3" />
-          <rect x="215" y="155" width="38" height="30" fill="#3b82f6" rx="3" />
-          <rect x="335" y="115" width="38" height="70" fill="#3b82f6" rx="3" />
-          <rect x="455" y="42"  width="38" height="143" fill="#ef4444" rx="3" />
-          <rect x="575" y="22"  width="38" height="163" fill="#ef4444" rx="3" />
+          <div class="w3-example">
+            <h4>Try It Yourself: Prompt Cost Calculator</h4>
+            <div class="slider-grid">
+              <div class="slider-item">
+                <label for="calc-preset"><span>Model Rate</span></label>
+                <select id="calc-preset" class="search-input" style="padding:8px;">
+                  <option value="2.50,10.00">Flagship ($2.50 in / $10.00 out)</option>
+                  <option value="0.15,0.60">Mini / Fast ($0.15 in / $0.60 out)</option>
+                  <option value="custom">Custom Rate</option>
+                </select>
+              </div>
+              <div class="slider-item">
+                <label for="calc-calls"><span>Number of Calls</span></label>
+                <input id="calc-calls" type="number" min="1" value="1" class="search-input" style="padding:8px;" />
+              </div>
+              <div class="slider-item">
+                <label for="calc-in-tok"><span>Input Tokens (Send)</span></label>
+                <input id="calc-in-tok" type="number" min="0" value="43" class="search-input" style="padding:8px;" />
+              </div>
+              <div class="slider-item">
+                <label for="calc-out-tok"><span>Output Tokens (Receive)</span></label>
+                <input id="calc-out-tok" type="number" min="0" value="150" class="search-input" style="padding:8px;" />
+              </div>
+              <div class="slider-item">
+                <label for="calc-in-rate"><span>Input Rate ($ / 1M)</span></label>
+                <input id="calc-in-rate" type="number" min="0" step="0.01" value="2.50" class="search-input" style="padding:8px;" />
+              </div>
+              <div class="slider-item">
+                <label for="calc-out-rate"><span>Output Rate ($ / 1M)</span></label>
+                <input id="calc-out-rate" type="number" min="0" step="0.01" value="10.00" class="search-input" style="padding:8px;" />
+              </div>
+            </div>
+            <div class="stats-row" style="margin-top:12px;">
+              <div class="stat-box"><div class="label">Input (1 Call)</div><div class="val" id="res-in-cost">$0</div></div>
+              <div class="stat-box"><div class="label">Output (1 Call)</div><div class="val" id="res-out-cost">$0</div></div>
+              <div class="stat-box"><div class="label" id="res-scale-label">Total (1 Call)</div><div class="val" id="res-scale-cost">$0</div></div>
+            </div>
+            <p id="res-math-line" class="muted small" style="font-family:ui-monospace, monospace;"></p>
+          </div>
+        </article>
 
-          <!-- Line: Prefill TTFT curve -->
-          <polyline fill="none" stroke="#10b981" stroke-width="3" points="114,172 234,152 354,116 474,64 594,28" />
-          <circle cx="114" cy="172" r="4.5" fill="#10b981" />
-          <circle cx="234" cy="152" r="4.5" fill="#10b981" />
-          <circle cx="354" cy="116" r="4.5" fill="#10b981" />
-          <circle cx="474" cy="64"  r="4.5" fill="#10b981" />
-          <circle cx="594" cy="28"  r="4.5" fill="#10b981" />
+        <!-- LESSON 4 -->
+        <article class="lesson-pane" data-lesson="3">
+          <h2>4. Why Long Contexts Slow Down Your Platform</h2>
+          <p>Sending huge prompts (like 64K or 128K tokens) causes two big problems in production:</p>
+          <ul class="clean-list">
+            <li><strong>Slower First Reply (TTFT):</strong> The model must read all input tokens before printing the first word.</li>
+            <li><strong>High GPU Memory (KV Cache):</strong> In self-hosted servers (like vLLM), every token uses GPU RAM. Huge prompts reduce how many users can run at the same time.</li>
+          </ul>
 
-          <!-- X labels -->
-          <text x="114" y="205" fill="#98a6c0" font-size="11" text-anchor="middle">2K ctx</text>
-          <text x="234" y="205" fill="#98a6c0" font-size="11" text-anchor="middle">8K ctx</text>
-          <text x="354" y="205" fill="#98a6c0" font-size="11" text-anchor="middle">32K ctx</text>
-          <text x="474" y="205" fill="#98a6c0" font-size="11" text-anchor="middle">64K ctx</text>
-          <text x="594" y="205" fill="#98a6c0" font-size="11" text-anchor="middle">128K ctx</text>
+          <div class="w3-example">
+            <h4>Visual: Context Size vs. GPU Memory &amp; Latency</h4>
+            <svg viewBox="0 0 640 210" width="100%" height="auto" role="img" aria-label="Context length vs VRAM and latency" style="display:block;">
+              <line x1="50" y1="20" x2="50" y2="175" stroke="#475569" stroke-width="1.5" />
+              <line x1="50" y1="175" x2="600" y2="175" stroke="#475569" stroke-width="1.5" />
+              <rect x="85"  y="165" width="36" height="10" fill="#3b82f6" rx="3" />
+              <rect x="195" y="145" width="36" height="30" fill="#3b82f6" rx="3" />
+              <rect x="305" y="108" width="36" height="67" fill="#3b82f6" rx="3" />
+              <rect x="415" y="45"  width="36" height="130" fill="#ef4444" rx="3" />
+              <rect x="525" y="25"  width="36" height="150" fill="#ef4444" rx="3" />
+              <polyline fill="none" stroke="#10b981" stroke-width="3" points="103,162 213,142 323,108 433,60 543,28" />
+              <text x="103" y="195" fill="#98a6c0" font-size="11" text-anchor="middle">2K</text>
+              <text x="213" y="195" fill="#98a6c0" font-size="11" text-anchor="middle">8K</text>
+              <text x="323" y="195" fill="#98a6c0" font-size="11" text-anchor="middle">32K</text>
+              <text x="433" y="195" fill="#98a6c0" font-size="11" text-anchor="middle">64K</text>
+              <text x="543" y="195" fill="#98a6c0" font-size="11" text-anchor="middle">128K</text>
+              <text x="60" y="14" fill="#98a6c0" font-size="11">Blue/Red Bars = GPU Memory &bull; Green Line = Wait Time (TTFT)</text>
+            </svg>
+          </div>
+        </article>
 
-          <!-- Y labels -->
-          <text x="52" y="185" fill="#98a6c0" font-size="10" text-anchor="end">Low</text>
-          <text x="52" y="105" fill="#98a6c0" font-size="10" text-anchor="end">Med</text>
-          <text x="52" y="30"  fill="#98a6c0" font-size="10" text-anchor="end">High</text>
-
-          <!-- Legend -->
-          <rect x="75" y="6" width="12" height="12" fill="#3b82f6" rx="2" />
-          <text x="93" y="16" fill="#98a6c0" font-size="11">KV-Cache VRAM (Red = Concurrency Bottleneck)</text>
-          <line x1="365" y1="12" x2="385" y2="12" stroke="#10b981" stroke-width="3" />
-          <text x="392" y="16" fill="#98a6c0" font-size="11">Prefill TTFT Latency</text>
-        </svg>
-      </div>
-
-      <h3 style="margin-top:18px; font-size:0.95rem;">Production Python Guardrail: Pre-Flight Token Budgeter</h3>
-      <p class="muted small">Every AI platform service should count tokens before calling an LLM, trim RAG/history cleanly, and reserve <code>max_tokens</code>.</p>
-      <pre class="code-block"><code>import tiktoken
+        <!-- LESSON 5 -->
+        <article class="lesson-pane" data-lesson="4">
+          <h2>5. Production Python Guardrail</h2>
+          <p>Before calling an LLM, count tokens in Python and drop extra RAG chunks so your app never crashes with a <code>400</code> error.</p>
+          <div class="w3-example">
+            <h4>Example: Pre-Flight Token Check with <code>tiktoken</code></h4>
+            <pre class="code-block"><code>import tiktoken
 
 enc = tiktoken.get_encoding("o200k_base")
 
-def fit_context_budget(
-    system_prompt: str,
-    rag_chunks: list[str],
-    context_limit: int = 128_000,
-    max_output_tokens: int = 4_096,
-) -> list[str]:
-    budget = context_limit - max_output_tokens - len(enc.encode(system_prompt))
-    selected = []
-    used = 0
-    for chunk in rag_chunks:
-        t_count = len(enc.encode(chunk))
-        if used + t_count > budget:
-            break  # Drop lowest-ranked chunks instead of crashing with 400
-        selected.append(chunk)
-        used += t_count
-    return selected</code></pre>
-    </section>
+def fit_chunks(system_prompt, chunks, limit=128000, max_out=4096):
+    budget = limit - max_out - len(enc.encode(system_prompt))
+    kept, used = [], 0
+    for c in chunks:
+        t = len(enc.encode(c))
+        if used + t > budget:
+            break
+        kept.append(c)
+        used += t
+    return kept</code></pre>
+          </div>
+        </article>
 
-    <!-- Production Checklist -->
-    <section class="card">
-      <h2>Production Platform Checklist for Tokens &amp; Context</h2>
-      <ul class="clean-list">
-        <li>Rate-limit tenants by <strong>TPM (Tokens Per Minute)</strong> and daily spend caps, not just HTTP RPM.</li>
-        <li>Always set explicit <code>max_tokens</code> per route (output tokens cost 3&ndash;5x more than input tokens).</li>
-        <li>Use <strong>Prompt Caching</strong> for static system prompts and large tool schemas.</li>
-        <li>Log <code>prompt_tokens</code>, <code>completion_tokens</code>, and <code>cached_tokens</code> in OpenTelemetry / Langfuse on every call.</li>
-      </ul>
-    </section>
+        <!-- LESSON 6 -->
+        <article class="lesson-pane" data-lesson="5">
+          <h2>6. Hands-On Lab: Local Ollama + LiteLLM Cost Tracking</h2>
+          <p>
+            In this lab, you will connect your local <strong>Ollama</strong> model to <strong>LiteLLM</strong> (your AI Gateway), set your own token rates, create a team API key with a budget, and see the exact cost of a prompt.
+          </p>
+
+          <!-- Visual Architecture Diagram -->
+          <div class="w3-example">
+            <h4>How Everything Connects (Big Picture)</h4>
+            <svg viewBox="0 0 660 130" width="100%" height="auto" role="img" aria-label="Architecture diagram: App to LiteLLM to Postgres and Ollama" style="display:block; margin:8px 0;">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#04AA6D" />
+                </marker>
+              </defs>
+              <!-- Box 1: App -->
+              <rect x="10" y="20" width="135" height="62" rx="8" fill="#ffffff" stroke="#04AA6D" stroke-width="2" />
+              <text x="77" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Your App / curl</text>
+              <text x="77" y="64" text-anchor="middle" font-size="10" fill="#4b5563">Uses Virtual Key</text>
+
+              <line x1="145" y1="51" x2="195" y2="51" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow)" />
+
+              <!-- Box 2: LiteLLM -->
+              <rect x="200" y="20" width="165" height="62" rx="8" fill="#ffffff" stroke="#04AA6D" stroke-width="2" />
+              <text x="282" y="44" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">LiteLLM Gateway</text>
+              <text x="282" y="62" text-anchor="middle" font-size="10" fill="#4b5563">Docker :4000 (Rate &amp; Budget)</text>
+
+              <line x1="365" y1="51" x2="415" y2="51" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow)" />
+
+              <!-- Box 3: Ollama -->
+              <rect x="420" y="20" width="150" height="62" rx="8" fill="#ffffff" stroke="#3b82f6" stroke-width="2" />
+              <text x="495" y="44" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Ollama (Local LLM)</text>
+              <text x="495" y="62" text-anchor="middle" font-size="10" fill="#4b5563">Laptop :11434 (Replies)</text>
+
+              <!-- Box 4: Postgres -->
+              <line x1="282" y1="82" x2="282" y2="98" stroke="#04AA6D" stroke-width="2" />
+              <rect x="195" y="98" width="175" height="28" rx="6" fill="#fff4a3" stroke="#b45309" stroke-width="1.5" />
+              <text x="282" y="116" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111827">PostgreSQL :5432 (Saves Keys &amp; Spend)</text>
+            </svg>
+            <ul class="clean-list" style="margin-top:6px;">
+              <li><strong>LiteLLM:</strong> Checks your Virtual Key budget, forwards the prompt, and calculates token cost.</li>
+              <li><strong>PostgreSQL:</strong> Stores your Virtual Keys and spend history (started automatically via Docker).</li>
+              <li><strong>Ollama:</strong> Runs the AI model locally on your laptop for free.</li>
+            </ul>
+          </div>
+
+          <div class="w3-note">
+            <strong>Before You Start (30-Second Check):</strong> Make sure Docker Desktop and Ollama are running on your laptop.
+            <pre class="code-block"><code>docker --version
+ollama list</code></pre>
+            <p class="muted small" style="margin-top:6px;">Note down one model name from <code>ollama list</code> (for example, <code>llama3.2</code> or <code>qwen2.5</code>). You do <strong>not</strong> need Prometheus or Grafana for this lab.</p>
+          </div>
+
+          <div class="w3-example">
+            <h4>Step 1: Create a Practice Folder &amp; <code>config.yaml</code></h4>
+            <p>Create a new folder so your files stay organized, then create <code>config.yaml</code> inside it:</p>
+            <pre class="code-block"><code>mkdir -p ~/litellm-lab &amp;&amp; cd ~/litellm-lab</code></pre>
+            <p style="margin-top:10px;">Save this as <code>config.yaml</code>. Replace <code>llama3.2</code> with your exact model name from <code>ollama list</code>:</p>
+            <pre class="code-block"><code>model_list:
+  - model_name: my-local-llm          # Friendly name your apps will call
+    litellm_params:
+      model: ollama_chat/llama3.2     # Replace llama3.2 with your ollama list name
+      api_base: http://host.docker.internal:11434
+      rpm: 60                         # Max 60 requests per minute
+      tpm: 100000                     # Max 100,000 tokens per minute
+    model_info:
+      input_cost_per_token: 0.0000025   # $2.50 / 1,000,000 tokens
+      output_cost_per_token: 0.0000100  # $10.00 / 1,000,000 tokens
+
+general_settings:
+  master_key: sk-admin-local-1234     # Your admin password for LiteLLM</code></pre>
+            <ul class="clean-list">
+              <li><code>host.docker.internal:11434</code> lets the Docker container talk to Ollama on your laptop.</li>
+              <li><code>input_cost_per_token</code> &amp; <code>output_cost_per_token</code> is your rate card (we use sample cloud rates so you can see real cost math on a free local model).</li>
+            </ul>
+          </div>
+
+          <div class="w3-example">
+            <h4>Step 2: Create <code>docker-compose.yml</code> (LiteLLM + Postgres) &amp; Start</h4>
+            <p>Save this as <code>docker-compose.yml</code> in the same <code>~/litellm-lab</code> folder. It starts both <strong>LiteLLM</strong> and <strong>Postgres</strong> together (with a saved volume so your keys are not lost on restart):</p>
+            <pre class="code-block"><code>services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD: litellm_password
+      POSTGRES_DB: litellm
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    ports:
+      - "4000:4000"
+    depends_on:
+      - postgres
+    environment:
+      DATABASE_URL: "postgresql://litellm:litellm_password@postgres:5432/litellm"
+    volumes:
+      - ./config.yaml:/app/config.yaml
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  pg_data:</code></pre>
+            <p>Start both containers, wait ~10 seconds, and verify LiteLLM is ready:</p>
+            <pre class="code-block"><code>docker compose up -d
+curl http://localhost:4000/health/liveliness</code></pre>
+            <p class="muted small"><strong>Expected Output:</strong> <code>"I'm alive!"</code> (You can also open <code>http://localhost:4000/ui</code> in your browser.)</p>
+          </div>
+
+          <div class="w3-example">
+            <h4>Step 3: Create a Virtual API Key (With a $5.00 Budget)</h4>
+            <p>In production, you never give teams your master key. Instead, generate a <strong>Virtual Key</strong> with a strict dollar limit:</p>
+            <pre class="code-block"><code>curl -s -X POST http://localhost:4000/key/generate \
+  -H "Authorization: Bearer sk-admin-local-1234" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "key_alias": "ollama-test-key",
+    "max_budget": 5.00,
+    "tpm_limit": 20000,
+    "models": ["my-local-llm"]
+  }'</code></pre>
+            <p class="muted small"><strong>Expected Output:</strong> A JSON object containing <code>"key": "sk-..."</code>. Copy that <code>sk-...</code> value for Step 4.</p>
+          </div>
+
+          <div class="w3-example">
+            <h4>Step 4: Send a Prompt &amp; Inspect Tokens + Cost</h4>
+            <p>Replace <code>&lt;YOUR_VIRTUAL_KEY&gt;</code> with the <code>sk-...</code> key from Step 3 and run:</p>
+            <pre class="code-block"><code>curl -i -s -X POST http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer &lt;YOUR_VIRTUAL_KEY&gt;" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "my-local-llm",
+    "max_tokens": 200,
+    "messages": [{"role": "user", "content": "Explain Kubernetes in 5 simple bullet points."}]
+  }'</code></pre>
+            <p class="muted small"><strong>What to Look For:</strong></p>
+            <ul class="clean-list">
+              <li><strong>Header:</strong> <code>x-litellm-response-cost: 0.0012...</code> (exact dollar cost of this single prompt).</li>
+              <li><strong>JSON Body:</strong> <code>"usage": {"prompt_tokens": 18, "completion_tokens": 120, "total_tokens": 138}</code>.</li>
+            </ul>
+          </div>
+
+          <div class="w3-example">
+            <h4>Step 5: Check Total Spend (LiteLLM Web UI or <code>curl</code>)</h4>
+            <p><strong>Option A &mdash; Check in the LiteLLM Web UI (Easiest):</strong></p>
+            <ol class="clean-list">
+              <li>Open <code>http://localhost:4000/ui</code> in your browser.</li>
+              <li>Log in with Username: <code>admin</code> and Password: <code>sk-admin-local-1234</code> (your <code>master_key</code>).</li>
+              <li>Click <strong>API Keys</strong> in the left menu to see <code>ollama-test-key</code>, its live <strong>Spend ($)</strong>, and remaining <strong>Max Budget ($5.00)</strong>.</li>
+              <li>Click <strong>Logs</strong> / <strong>Usage</strong> to inspect every prompt's input/output tokens and exact cost.</li>
+            </ol>
+            <p style="margin-top:12px;"><strong>Option B &mdash; Check via Terminal (<code>curl</code>):</strong></p>
+            <pre class="code-block"><code>curl -s "http://localhost:4000/key/info?key=&lt;YOUR_VIRTUAL_KEY&gt;" \
+  -H "Authorization: Bearer sk-admin-local-1234"</code></pre>
+            <p class="muted small">Every request adds to <code>spend</code> until it reaches <code>max_budget</code> ($5.00), after which LiteLLM blocks extra calls automatically.</p>
+          </div>
+
+          <div class="w3-example">
+            <h4>Step 6 (Optional): Inspect Postgres Directly</h4>
+            <pre class="code-block"><code># List tables created automatically by LiteLLM
+docker compose exec postgres psql -U litellm -d litellm -c "\dt"
+
+# View saved Virtual Keys and spend
+docker compose exec postgres psql -U litellm -d litellm -c 'SELECT key_alias, spend, max_budget FROM "LiteLLM_VerificationToken";'
+
+# Stop containers (keeps data) OR wipe everything (-v)
+docker compose down
+docker compose down -v</code></pre>
+          </div>
+
+          <div class="w3-note">
+            <strong>Common Issues &amp; Quick Fixes:</strong>
+            <ul class="clean-list" style="margin-top:6px;">
+              <li><strong>Connection refused to Ollama:</strong> Make sure Ollama is running on your laptop (<code>ollama serve</code>).</li>
+              <li><strong>Model not found:</strong> Check <code>ollama list</code> and verify the name in <code>config.yaml</code> matches <code>ollama_chat/&lt;name&gt;</code>.</li>
+              <li><strong>Error on <code>/key/generate</code>:</strong> Wait 10&ndash;15 seconds for Postgres to finish booting, or run <code>docker compose logs litellm</code> to check.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- W3Schools Previous / Next Buttons -->
+        <div class="pager">
+          <button id="prev-btn" class="btn" type="button">&laquo; Previous</button>
+          <span id="lesson-counter" class="mono">Lesson 1 of 6</span>
+          <button id="next-btn" class="btn btn-green" type="button">Next &raquo;</button>
+        </div>
+      </div>
+    </div>
   </main>
 
   <script>
     const STORAGE_KEY = "llmops_roadmap_progress_v1";
-    const THEME_KEY = "llmops_roadmap_theme_v1";
+    const THEME_KEY = "llmops_roadmap_theme_v2";
     const TOPIC_ID = "m1-t1";
 
-    // Theme
+    // Theme (default: W3Schools light)
     const themeBtn = document.getElementById("theme-toggle");
-    function applyTheme(theme) {
-      document.documentElement.setAttribute("data-theme", theme);
-      themeBtn.textContent = theme === "light" ? "Dark mode" : "Light mode";
-      localStorage.setItem(THEME_KEY, theme);
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      themeBtn.textContent = t === "dark" ? "W3Schools Light" : "Dark mode";
+      localStorage.setItem(THEME_KEY, t);
     }
-    applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+    applyTheme(localStorage.getItem(THEME_KEY) || "light");
     themeBtn.addEventListener("click", () => {
-      const cur = document.documentElement.getAttribute("data-theme") || "dark";
+      const cur = document.documentElement.getAttribute("data-theme") || "light";
       applyTheme(cur === "dark" ? "light" : "dark");
     });
 
-    // Local session completion synced with main roadmap
-    const statusEl = document.getElementById("session-status");
+    // Completion sync
     const toggleBtn = document.getElementById("toggle-complete");
-
     function loadProgress() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
-      catch { return {}; }
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; }
     }
-    function renderCompletion() {
-      const state = loadProgress();
-      const done = Boolean(state[TOPIC_ID]);
-      statusEl.textContent = done ? "Completed" : "In Progress";
-      toggleBtn.textContent = done ? "Completed (Click to Undo)" : "Mark Topic as Completed";
+    function renderComplete() {
+      const done = Boolean(loadProgress()[TOPIC_ID]);
+      toggleBtn.textContent = done ? "Completed \u2713" : "Mark Completed";
       toggleBtn.classList.toggle("done", done);
     }
     toggleBtn.addEventListener("click", () => {
-      const state = loadProgress();
-      state[TOPIC_ID] = !state[TOPIC_ID];
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      renderCompletion();
+      const s = loadProgress();
+      s[TOPIC_ID] = !s[TOPIC_ID];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+      renderComplete();
     });
-    renderCompletion();
+    renderComplete();
 
-    // Tokenization visualizer (approximate BPE-like chunking for teaching)
+    // W3Schools Lesson Navigation
+    let currentLesson = 0;
+    const panes = document.querySelectorAll(".lesson-pane");
+    const navBtns = document.querySelectorAll(".w3-nav-btn");
+    const prevBtn = document.getElementById("prev-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const counterEl = document.getElementById("lesson-counter");
+
+    function showLesson(idx) {
+      currentLesson = Math.max(0, Math.min(panes.length - 1, idx));
+      panes.forEach((p, i) => p.classList.toggle("active", i === currentLesson));
+      navBtns.forEach((b, i) => b.classList.toggle("active", i === currentLesson));
+      prevBtn.disabled = currentLesson === 0;
+      nextBtn.disabled = currentLesson === panes.length - 1;
+      counterEl.textContent = `Lesson ${currentLesson + 1} of ${panes.length}`;
+    }
+    navBtns.forEach((b) => b.addEventListener("click", () => showLesson(Number(b.dataset.lesson))));
+    prevBtn.addEventListener("click", () => showLesson(currentLesson - 1));
+    nextBtn.addEventListener("click", () => showLesson(currentLesson + 1));
+    showLesson(0);
+
+    // Tokenizer
     const PRESETS = {
-      prose: "An AI Platform Engineer operates LLM gateways, observability, and GPU inference clusters reliably at scale.",
-      json: '{\n  "service": "ai-gateway",\n  "model": "gpt-4o-mini",\n  "max_tokens": 1024,\n  "stream": true\n}',
-      compact: '{"service":"ai-gateway","model":"gpt-4o-mini","max_tokens":1024,"stream":true}',
-      code: 'async def stream_llm(prompt: str, max_tokens: int = 512):\n    return await client.responses.create(input=prompt)'
+      prose: "An AI Platform Engineer sets token limits and budgets.",
+      json: '{\n  "model": "gpt-4o-mini",\n  "max_tokens": 150\n}',
+      compact: '{"model":"gpt-4o-mini","max_tokens":150}'
     };
-
     const tokInput = document.getElementById("tok-input");
     const tokChips = document.getElementById("tok-chips");
 
     function approxTokenize(text) {
       if (!text) return [];
-      // Splits words, punctuation, whitespace, and long words into ~4-char subwords
       const raw = text.match(/\s+|[A-Za-z0-9_]+|[^\sA-Za-z0-9_]/g) || [];
-      const tokens = [];
+      const out = [];
       for (const part of raw) {
         if (/^[A-Za-z0-9_]+$/.test(part) && part.length > 5) {
-          for (let i = 0; i < part.length; i += 4) {
-            tokens.push(part.slice(i, i + 4));
-          }
-        } else {
-          tokens.push(part);
-        }
+          for (let i = 0; i < part.length; i += 4) out.push(part.slice(i, i + 4));
+        } else out.push(part);
       }
-      return tokens;
+      return out;
     }
-
-    function updateTokenizer() {
+    function updateTok() {
       const text = tokInput.value;
       const tokens = approxTokenize(text);
       tokChips.innerHTML = tokens
-        .map((t, idx) => `<span class="tok tok-${idx % 4}">${t.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll("\n","↵\n")}</span>`)
+        .map((t, i) => `<span class="tok tok-${i % 4}">${t.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll("\n","↵\n")}</span>`)
         .join("");
       document.getElementById("stat-chars").textContent = String(text.length);
       document.getElementById("stat-tokens").textContent = String(tokens.length);
-      document.getElementById("stat-ratio").textContent = tokens.length ? (text.length / tokens.length).toFixed(2) : "0";
-      const cost = (tokens.length / 1_000_000) * 2.5 * 1_000_000;
-      document.getElementById("stat-cost").textContent = `$${cost.toFixed(2)}`;
+      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+      document.getElementById("stat-words").textContent = String(words);
     }
-
-    document.querySelectorAll(".preset-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        tokInput.value = PRESETS[btn.dataset.preset];
-        updateTokenizer();
-      });
+    document.querySelectorAll(".preset-btn").forEach((b) => {
+      b.addEventListener("click", () => { tokInput.value = PRESETS[b.dataset.preset]; updateTok(); });
     });
-    tokInput.addEventListener("input", updateTokenizer);
+    tokInput.addEventListener("input", updateTok);
     tokInput.value = PRESETS.prose;
-    updateTokenizer();
+    updateTok();
 
-    // Context Window Budget Simulator
+    // Context Simulator
     const LIMIT = 128000;
     const sliders = ["sys", "rag", "hist", "out"];
-    function updateContextSim() {
-      const vals = {};
+    function updateCtx() {
       let total = 0;
+      const vals = {};
       for (const k of sliders) {
         vals[k] = Number(document.getElementById(`sl-${k}`).value);
         document.getElementById(`val-${k}`).textContent = vals[k].toLocaleString();
@@ -493,22 +757,92 @@ def fit_context_budget(
       }
       const denom = Math.max(LIMIT, total);
       for (const k of sliders) {
-        const pct = (vals[k] / denom) * 100;
         const seg = document.getElementById(`seg-${k}`);
-        seg.style.width = `${pct}%`;
+        seg.style.width = `${(vals[k] / denom) * 100}%`;
         seg.classList.toggle("seg-err", total > LIMIT);
       }
-      const label = document.getElementById("ctx-total-label");
+      document.getElementById("ctx-total-label").textContent = `${total.toLocaleString()} / 128,000`;
       const warn = document.getElementById("ctx-warning");
-      label.textContent = `${total.toLocaleString()} / ${LIMIT.toLocaleString()} tokens`;
-      if (total > LIMIT) {
-        warn.innerHTML = `<span style="color:#ef4444;font-weight:600;">Overflow by ${(total - LIMIT).toLocaleString()} tokens! Production API returns 400 context_length_exceeded.</span>`;
-      } else {
-        warn.innerHTML = `<span class="muted">${(LIMIT - total).toLocaleString()} tokens headroom remaining.</span>`;
-      }
+      warn.innerHTML = total > LIMIT
+        ? `<span style="color:#ef4444;font-weight:600;">Over limit by ${(total - LIMIT).toLocaleString()} tokens! API returns 400 error.</span>`
+        : `<span class="muted">${(LIMIT - total).toLocaleString()} tokens free.</span>`;
     }
-    sliders.forEach((k) => document.getElementById(`sl-${k}`).addEventListener("input", updateContextSim));
-    updateContextSim();
+    sliders.forEach((k) => document.getElementById(`sl-${k}`).addEventListener("input", updateCtx));
+    updateCtx();
+
+    // Cost Calculator
+    const calcPreset = document.getElementById("calc-preset");
+    const calcCalls = document.getElementById("calc-calls");
+    const calcInTok = document.getElementById("calc-in-tok");
+    const calcOutTok = document.getElementById("calc-out-tok");
+    const calcInRate = document.getElementById("calc-in-rate");
+    const calcOutRate = document.getElementById("calc-out-rate");
+
+    function fmtUsd(v) {
+      if (v === 0) return "$0.00";
+      if (v < 0.01) return "$" + v.toFixed(6);
+      return "$" + v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+    }
+    function updateCalc() {
+      const inT = Math.max(0, Number(calcInTok.value) || 0);
+      const outT = Math.max(0, Number(calcOutTok.value) || 0);
+      const inR = Math.max(0, Number(calcInRate.value) || 0);
+      const outR = Math.max(0, Number(calcOutRate.value) || 0);
+      const calls = Math.max(1, Number(calcCalls.value) || 1);
+      const inC = (inT / 1_000_000) * inR;
+      const outC = (outT / 1_000_000) * outR;
+      const total = (inC + outC) * calls;
+      document.getElementById("res-in-cost").textContent = fmtUsd(inC);
+      document.getElementById("res-out-cost").textContent = fmtUsd(outC);
+      document.getElementById("res-scale-label").textContent = `Total (${calls.toLocaleString()} ${calls === 1 ? "Call" : "Calls"})`;
+      document.getElementById("res-scale-cost").textContent = fmtUsd(total);
+      document.getElementById("res-math-line").textContent =
+        `[(${inT}/1M) * $${inR} + (${outT}/1M) * $${outR}] x ${calls.toLocaleString()} = ${fmtUsd(total)}`;
+    }
+    calcPreset.addEventListener("change", () => {
+      if (calcPreset.value !== "custom") {
+        const [rIn, rOut] = calcPreset.value.split(",");
+        calcInRate.value = rIn;
+        calcOutRate.value = rOut;
+      }
+      updateCalc();
+    });
+    [calcInRate, calcOutRate].forEach((el) => el.addEventListener("input", () => { calcPreset.value = "custom"; updateCalc(); }));
+    [calcCalls, calcInTok, calcOutTok].forEach((el) => el.addEventListener("input", updateCalc));
+    updateCalc();
+
+    // Add Copy button to every code block
+    document.querySelectorAll("pre.code-block").forEach((pre) => {
+      const wrap = document.createElement("div");
+      wrap.className = "code-wrap";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "copy-btn";
+      btn.textContent = "Copy";
+      btn.addEventListener("click", async () => {
+        const text = pre.innerText;
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        btn.textContent = "Copied \u2713";
+        btn.classList.add("copied");
+        setTimeout(() => {
+          btn.textContent = "Copy";
+          btn.classList.remove("copied");
+        }, 1500);
+      });
+      wrap.appendChild(btn);
+    });
   </script>
 </body>
 </html>

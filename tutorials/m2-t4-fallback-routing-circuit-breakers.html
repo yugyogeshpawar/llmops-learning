@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fallback Routing, Retries &amp; Circuit Breakers — W3Schools Style Tutorial</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .w3-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items: start; }
+    .w3-sidebar { position: sticky; top: 78px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+    .w3-sidebar h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 10px 6px; }
+    .w3-nav { display: flex; flex-direction: column; gap: 4px; }
+    .w3-nav-btn { text-align: left; background: transparent; border: 1px solid transparent; color: var(--text); padding: 9px 10px; border-radius: 8px; font-size: 0.88rem; cursor: pointer; }
+    .w3-nav-btn:hover { background: var(--surface-2); }
+    .w3-nav-btn.active { background: var(--green); color: #fff; font-weight: 600; }
+    .lesson-pane { display: none; }
+    .lesson-pane.active { display: block; }
+    .w3-example { background: var(--surface-2); border-left: 4px solid var(--green); border-radius: 8px; padding: 14px 16px; margin: 14px 0; }
+    .w3-example h4 { margin: 0 0 8px 0; font-size: 0.92rem; color: var(--green); }
+    .w3-note { background: var(--amber-soft); border-left: 4px solid var(--amber); border-radius: 8px; padding: 12px 14px; margin: 14px 0; font-size: 0.92rem; }
+    .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .btn-green { background: var(--green); color: #fff; border-color: var(--green); font-weight: 600; }
+    .btn-green.done { background: var(--surface-2); color: var(--green); }
+    .sim-output { min-height: 110px; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; font-family: ui-monospace, monospace; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; margin-top: 8px; }
+    pre.code-block { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; padding-right: 68px; overflow-x: auto; font-size: 0.84rem; line-height: 1.5; margin: 8px 0 0 0; }
+    .code-wrap { position: relative; }
+    .copy-btn { position: absolute; top: 8px; right: 8px; padding: 4px 10px; font-size: 0.76rem; font-weight: 600; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
+    .copy-btn:hover { border-color: var(--green); color: var(--green); }
+    .copy-btn.copied { background: var(--green); border-color: var(--green); color: #fff; }
+    @media (max-width: 820px) { .w3-layout { grid-template-columns: 1fr; } .w3-sidebar { position: static; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">M2 &bull; T4</span>
+        <div>
+          <h1>Fallback Routing &amp; Circuit Breakers</h1>
+          <p class="subtitle">High Availability, Retries &amp; Zero-Downtime Provider Failover</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="toggle-complete" class="btn btn-green" type="button">Mark Completed</button>
+        <button id="theme-toggle" class="btn" type="button">Light mode</button>
+        <a class="btn" href="../index.html" style="text-decoration:none;">&larr; Roadmap</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="w3-layout">
+      <aside class="w3-sidebar" aria-label="Lesson navigation">
+        <h3>Lessons</h3>
+        <div class="w3-nav">
+          <button class="w3-nav-btn active" data-lesson="0">1. Why Single Providers Fail</button>
+          <button class="w3-nav-btn" data-lesson="1">2. Failover Simulator</button>
+          <button class="w3-nav-btn" data-lesson="2">3. LiteLLM Fallbacks &amp; Retries</button>
+          <button class="w3-nav-btn" data-lesson="3">4. Circuit Breakers (Cooldowns)</button>
+          <button class="w3-nav-btn" data-lesson="4">5. Load Balancing Strategies</button>
+          <button class="w3-nav-btn" data-lesson="5">6. Hands-On Lab: Auto-Failover</button>
+        </div>
+      </aside>
+
+      <div class="card" style="padding: 22px;">
+        <!-- LESSON 1 -->
+        <article class="lesson-pane active" data-lesson="0">
+          <h2>1. Why Single LLM Providers Fail in Production</h2>
+          <p>
+            Cloud LLM APIs go down, hit regional capacity limits, or return <code>429</code> / <code>503</code> spikes far more often than traditional databases.
+          </p>
+          <ul class="clean-list">
+            <li><strong>Without Fallback Routing:</strong> If OpenAI returns <code>503</code>, your app crashes and users see an error.</li>
+            <li><strong>With Fallback Routing:</strong> Your AI Gateway automatically retries once, and if it still fails, routes the request to a backup provider (e.g. <strong>Anthropic Claude</strong>, <strong>Azure OpenAI</strong>, or <strong>self-hosted vLLM</strong>) in milliseconds!</li>
+          </ul>
+
+          <div class="w3-example">
+            <h4>Automatic Failover Flow</h4>
+            <svg viewBox="0 0 660 130" width="100%" height="auto" role="img" aria-label="Gateway tries primary OpenAI, falls back to Anthropic or vLLM on error" style="display:block; margin:8px 0;">
+              <defs>
+                <marker id="arrow-fb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#04AA6D" />
+                </marker>
+              </defs>
+              <rect x="10" y="38" width="130" height="54" rx="8" fill="#ffffff" stroke="#04AA6D" stroke-width="1.8" />
+              <text x="75" y="62" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Your App</text>
+              <text x="75" y="79" text-anchor="middle" font-size="10" fill="#4b5563">Calls "smart-model"</text>
+
+              <line x1="140" y1="65" x2="195" y2="65" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow-fb)" />
+
+              <rect x="200" y="30" width="165" height="70" rx="10" fill="#fff4a3" stroke="#b45309" stroke-width="2" />
+              <text x="282" y="58" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">LiteLLM Router</text>
+              <text x="282" y="76" text-anchor="middle" font-size="10" fill="#4b5563">Retries &amp; Cooldowns</text>
+
+              <line x1="365" y1="50" x2="445" y2="30" stroke="#ef4444" stroke-width="2" stroke-dasharray="4" />
+              <line x1="365" y1="80" x2="445" y2="96" stroke="#04AA6D" stroke-width="2" marker-end="url(#arrow-fb)" />
+
+              <rect x="450" y="10" width="195" height="40" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5" />
+              <text x="547" y="34" text-anchor="middle" font-size="11" font-weight="700" fill="#991b1b">1. Primary: OpenAI (503 Down!)</text>
+
+              <rect x="450" y="74" width="195" height="42" rx="6" fill="#d1fae5" stroke="#04AA6D" stroke-width="1.5" />
+              <text x="547" y="99" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">2. Fallback: Claude / vLLM (200 OK)</text>
+            </svg>
+          </div>
+        </article>
+
+        <!-- LESSON 2 -->
+        <article class="lesson-pane" data-lesson="1">
+          <h2>2. Interactive Failover &amp; Circuit Breaker Simulator</h2>
+          <p>
+            Click a scenario below to watch how the AI Gateway handles healthy traffic, a temporary <code>429</code>, or a full provider outage:
+          </p>
+          <div class="w3-example">
+            <h4>Test Router Behavior</h4>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-green fb-btn" data-sc="healthy" type="button">Primary Healthy</button>
+              <button class="btn fb-btn" data-sc="retry" type="button">Primary 429 &rarr; Retry Succeeds</button>
+              <button class="btn fb-btn" data-sc="outage" type="button">Primary 503 Outage &rarr; Fallback + Cooldown</button>
+            </div>
+            <div id="fb-log" class="sim-output"></div>
+          </div>
+        </article>
+
+        <!-- LESSON 3 -->
+        <article class="lesson-pane" data-lesson="2">
+          <h2>3. Configuring Retries &amp; Fallbacks in LiteLLM</h2>
+          <p>
+            You define <strong>retries</strong> (try again on transient errors) and <strong>fallbacks</strong> (switch to a different model/provider) in <code>config.yaml</code>:
+          </p>
+          <div class="w3-example">
+            <h4><code>config.yaml</code> with Fallbacks &amp; Timeouts</h4>
+            <pre class="code-block"><code>model_list:
+  - model_name: smart-model
+    litellm_params:
+      model: openai/gpt-4o
+      api_key: os.environ/OPENAI_API_KEY
+      timeout: 30
+
+  - model_name: backup-smart
+    litellm_params:
+      model: anthropic/claude-3-5-sonnet-20241022
+      api_key: os.environ/ANTHROPIC_API_KEY
+      timeout: 30
+
+router_settings:
+  num_retries: 2
+  fallbacks: [{"smart-model": ["backup-smart"]}]
+  context_window_fallbacks: [{"smart-model": ["backup-smart"]}]</code></pre>
+            <ul class="clean-list" style="margin-top:8px;">
+              <li><code>num_retries: 2</code> &mdash; Automatically retries transient <code>429</code>/<code>500</code> errors before failing over.</li>
+              <li><code>fallbacks</code> &mdash; If <code>smart-model</code> still fails, automatically routes to <code>backup-smart</code>.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- LESSON 4 -->
+        <article class="lesson-pane" data-lesson="3">
+          <h2>4. Circuit Breakers (Cooldowns)</h2>
+          <p>
+            If OpenAI is completely down, waiting 30 seconds for a timeout on <em>every single request</em> before falling back will ruin your latency.
+          </p>
+          <p>
+            A <strong>Circuit Breaker (Cooldown)</strong> solves this: after <em>N</em> consecutive failures, LiteLLM temporarily marks that deployment "unhealthy" for e.g. <strong>60 seconds</strong> and sends new traffic straight to the backup without wasting 30s waiting!
+          </p>
+          <div class="w3-example">
+            <h4>Enable Cooldowns in <code>router_settings</code></h4>
+            <pre class="code-block"><code>router_settings:
+  allowed_fails: 3       # Trip circuit breaker after 3 failures/min
+  cooldown_time: 60      # Skip failing deployment for 60 seconds</code></pre>
+          </div>
+          <div class="w3-note">
+            <strong>DevOps Analogy:</strong> This is identical to Envoy / Istio outlier detection—fail fast on broken upstreams so user latency stays low.
+          </div>
+        </article>
+
+        <!-- LESSON 5 -->
+        <article class="lesson-pane" data-lesson="4">
+          <h2>5. Load Balancing Across Multiple Regions / Keys</h2>
+          <p>
+            If you have 2 Azure OpenAI regions (e.g. <code>eastus</code> and <code>swedencentral</code>) under the <strong>same</strong> <code>model_name</code>, LiteLLM load-balances across them automatically:
+          </p>
+          <div class="w3-example">
+            <h4>Multi-Region Load Balancing Strategies</h4>
+            <pre class="code-block"><code>router_settings:
+  routing_strategy: latency-based-routing   # or: least-busy, simple-shuffle, usage-based-routing</code></pre>
+            <ul class="clean-list" style="margin-top:8px;">
+              <li><code>simple-shuffle</code> &mdash; Random/weighted split across deployments.</li>
+              <li><code>least-busy</code> &mdash; Sends to the deployment with fewest active in-flight requests (great for self-hosted vLLM pods!).</li>
+              <li><code>latency-based-routing</code> &mdash; Picks whichever region currently has the lowest TTFT.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- LESSON 6 -->
+        <article class="lesson-pane" data-lesson="5">
+          <h2>6. Hands-On Lab: Test Auto-Failover Locally</h2>
+          <p>
+            Let's simulate a broken primary provider in your local <code>config.yaml</code> and watch LiteLLM automatically fall back to your working local Ollama model!
+          </p>
+          <div class="w3-example">
+            <h4>Step 1: Add a Broken Primary + Working Fallback</h4>
+            <pre class="code-block"><code>model_list:
+  - model_name: resilient-llm
+    litellm_params:
+      model: ollama_chat/does-not-exist-model
+      api_base: http://host.docker.internal:11434
+
+  - model_name: my-local-llm
+    litellm_params:
+      model: ollama_chat/llama3.2
+      api_base: http://host.docker.internal:11434
+
+router_settings:
+  num_retries: 1
+  fallbacks: [{"resilient-llm": ["my-local-llm"]}]</code></pre>
+            <pre class="code-block"><code>docker compose restart litellm</code></pre>
+          </div>
+          <div class="w3-example">
+            <h4>Step 2: Call <code>resilient-llm</code> and Watch It Succeed</h4>
+            <pre class="code-block"><code>curl -s -X POST http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer sk-admin-local-1234" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"resilient-llm","messages":[{"role":"user","content":"Say failover worked!"}]}'</code></pre>
+            <p class="muted small" style="margin-top:8px;"><strong>Expected Output:</strong> Even though <code>resilient-llm</code> points to a nonexistent model, LiteLLM automatically falls back to <code>my-local-llm</code> and returns <code>200 OK</code>!</p>
+          </div>
+        </article>
+
+        <div class="pager">
+          <button id="prev-btn" class="btn" type="button">&laquo; Previous</button>
+          <span id="lesson-counter" class="mono">Lesson 1 of 6</span>
+          <button id="next-btn" class="btn btn-green" type="button">Next &raquo;</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "llmops_roadmap_progress_v1";
+    const THEME_KEY = "llmops_roadmap_theme_v2";
+    const TOPIC_ID = "m2-t4";
+
+    const themeBtn = document.getElementById("theme-toggle");
+    function applyTheme(t) { document.documentElement.setAttribute("data-theme", t); themeBtn.textContent = t === "dark" ? "W3Schools Light" : "Dark mode"; localStorage.setItem(THEME_KEY, t); }
+    applyTheme(localStorage.getItem(THEME_KEY) || "light");
+    themeBtn.addEventListener("click", () => applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+
+    const toggleBtn = document.getElementById("toggle-complete");
+    function loadProgress() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; } }
+    function renderComplete() {
+      const done = Boolean(loadProgress()[TOPIC_ID]);
+      toggleBtn.textContent = done ? "Completed \u2713" : "Mark Completed";
+      toggleBtn.classList.toggle("done", done);
+    }
+    toggleBtn.addEventListener("click", () => { const s = loadProgress(); s[TOPIC_ID] = !s[TOPIC_ID]; localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); renderComplete(); });
+    renderComplete();
+
+    let currentLesson = 0;
+    const panes = document.querySelectorAll(".lesson-pane");
+    const navBtns = document.querySelectorAll(".w3-nav-btn");
+    const prevBtn = document.getElementById("prev-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const counterEl = document.getElementById("lesson-counter");
+    function showLesson(idx) {
+      currentLesson = Math.max(0, Math.min(panes.length - 1, idx));
+      panes.forEach((p, i) => p.classList.toggle("active", i === currentLesson));
+      navBtns.forEach((b, i) => b.classList.toggle("active", i === currentLesson));
+      prevBtn.disabled = currentLesson === 0;
+      nextBtn.disabled = currentLesson === panes.length - 1;
+      counterEl.textContent = `Lesson ${currentLesson + 1} of ${panes.length}`;
+    }
+    navBtns.forEach((b) => b.addEventListener("click", () => showLesson(Number(b.dataset.lesson))));
+    prevBtn.addEventListener("click", () => showLesson(currentLesson - 1));
+    nextBtn.addEventListener("click", () => showLesson(currentLesson + 1));
+    showLesson(0);
+
+    const FB_LOGS = {
+      healthy: "[00ms] App -> Gateway: model='smart-model'\n[10ms] Router -> OpenAI GPT-4o (Primary)\n[420ms] OpenAI -> 200 OK\n[421ms] Returned response to App. Zero retries needed.",
+      retry: "[00ms] App -> Gateway: model='smart-model'\n[12ms] Router -> OpenAI GPT-4o (Attempt 1) -> 429 Rate Limit\n[180ms] Router -> OpenAI GPT-4o (Attempt 2) -> 200 OK\n[590ms] Returned response to App seamlessly.",
+      outage: "[00ms] App -> Gateway: model='smart-model'\n[15ms] Router -> OpenAI GPT-4o -> 503 Service Unavailable\n[16ms] Circuit Breaker TRIPPED! OpenAI put in 60s cooldown.\n[20ms] Fallback -> Anthropic Claude 3.5 Sonnet -> 200 OK\n[610ms] Next 60s of traffic goes straight to Claude without 503 wait!"
+    };
+    function showFb(sc) {
+      document.getElementById("fb-log").textContent = FB_LOGS[sc];
+      document.querySelectorAll(".fb-btn").forEach((b) => b.classList.toggle("btn-green", b.dataset.sc === sc));
+    }
+    document.querySelectorAll(".fb-btn").forEach((b) => b.addEventListener("click", () => showFb(b.dataset.sc)));
+    showFb("healthy");
+
+    document.querySelectorAll("pre.code-block").forEach((pre) => {
+      const wrap = document.createElement("div"); wrap.className = "code-wrap"; pre.parentNode.insertBefore(wrap, pre); wrap.appendChild(pre);
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "copy-btn"; btn.textContent = "Copy";
+      btn.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(pre.innerText); } catch {}
+        btn.textContent = "Copied \u2713"; btn.classList.add("copied");
+        setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("copied"); }, 1500);
+      });
+      wrap.appendChild(btn);
+    });
+  </script>
+</body>
+</html>

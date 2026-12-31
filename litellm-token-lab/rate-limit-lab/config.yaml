@@ -1,0 +1,14 @@
+model_list:
+  - model_name: my-local-llm
+    litellm_params:
+      model: ollama_chat/qwen3.5:9b
+      api_base: http://host.docker.internal:11434
+      rpm: 60
+      tpm: 100000
+
+router_settings:
+  redis_host: redis
+  redis_port: 6379
+
+general_settings:
+  master_key: sk-admin-local-1234

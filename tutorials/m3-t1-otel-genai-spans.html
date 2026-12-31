@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenTelemetry GenAI Spans — W3Schools Style Tutorial</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .w3-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items: start; }
+    .w3-sidebar { position: sticky; top: 78px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+    .w3-sidebar h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 10px 6px; }
+    .w3-nav { display: flex; flex-direction: column; gap: 4px; }
+    .w3-nav-btn { text-align: left; background: transparent; border: 1px solid transparent; color: var(--text); padding: 9px 10px; border-radius: 8px; font-size: 0.88rem; cursor: pointer; }
+    .w3-nav-btn:hover { background: var(--surface-2); }
+    .w3-nav-btn.active { background: var(--green); color: #fff; font-weight: 600; }
+    .lesson-pane { display: none; }
+    .lesson-pane.active { display: block; }
+    .w3-example { background: var(--surface-2); border-left: 4px solid var(--green); border-radius: 8px; padding: 14px 16px; margin: 14px 0; }
+    .w3-example h4 { margin: 0 0 8px 0; font-size: 0.92rem; color: var(--green); }
+    .w3-note { background: var(--amber-soft); border-left: 4px solid var(--amber); border-radius: 8px; padding: 12px 14px; margin: 14px 0; font-size: 0.92rem; }
+    .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .btn-green { background: var(--green); color: #fff; border-color: var(--green); font-weight: 600; }
+    .btn-green.done { background: var(--surface-2); color: var(--green); }
+    .span-tree { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .span-row { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--green); border-radius: 6px; padding: 8px 10px; cursor: pointer; font-family: ui-monospace, monospace; font-size: 0.82rem; display: flex; justify-content: space-between; }
+    .span-row.child { margin-left: 24px; border-left-color: #3b82f6; }
+    .span-row.active { background: var(--accent-soft); }
+    .sim-output { min-height: 110px; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; font-family: ui-monospace, monospace; font-size: 0.8rem; line-height: 1.45; white-space: pre-wrap; margin-top: 8px; }
+    pre.code-block { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; padding-right: 68px; overflow-x: auto; font-size: 0.84rem; line-height: 1.5; margin: 8px 0 0 0; }
+    .code-wrap { position: relative; }
+    .copy-btn { position: absolute; top: 8px; right: 8px; padding: 4px 10px; font-size: 0.76rem; font-weight: 600; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
+    .copy-btn:hover { border-color: var(--green); color: var(--green); }
+    .copy-btn.copied { background: var(--green); border-color: var(--green); color: #fff; }
+    @media (max-width: 820px) { .w3-layout { grid-template-columns: 1fr; } .w3-sidebar { position: static; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">M3 &bull; T1</span>
+        <div>
+          <h1>OpenTelemetry GenAI Spans</h1>
+          <p class="subtitle">Tracing Prompts, RAG Chunks, Tool Calls &amp; Token Cost</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="toggle-complete" class="btn btn-green" type="button">Mark Completed</button>
+        <button id="theme-toggle" class="btn" type="button">Light mode</button>
+        <a class="btn" href="../index.html" style="text-decoration:none;">&larr; Roadmap</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="w3-layout">
+      <aside class="w3-sidebar" aria-label="Lesson navigation">
+        <h3>Lessons</h3>
+        <div class="w3-nav">
+          <button class="w3-nav-btn active" data-lesson="0">1. Why Normal Logs Fail for AI</button>
+          <button class="w3-nav-btn" data-lesson="1">2. Interactive Trace Inspector</button>
+          <button class="w3-nav-btn" data-lesson="2">3. OTel GenAI Semantic Attributes</button>
+          <button class="w3-nav-btn" data-lesson="3">4. Instrumenting FastAPI + LiteLLM</button>
+          <button class="w3-nav-btn" data-lesson="4">5. Privacy: Redacting Prompts</button>
+          <button class="w3-nav-btn" data-lesson="5">6. Hands-On Lab: Local OTel Trace</button>
+        </div>
+      </aside>
+
+      <div class="card" style="padding: 22px;">
+        <article class="lesson-pane active" data-lesson="0">
+          <h2>1. Why Normal HTTP Logs Are Not Enough for AI</h2>
+          <p>
+            In a normal REST API, one request = one database query. In an AI app, one user chat can trigger <strong>4 steps</strong>: a Vector DB search (RAG), a tool call, a retry, and an LLM generation.
+          </p>
+          <ul class="clean-list">
+            <li><strong>Trace:</strong> The end-to-end story of one user request (<code>trace_id</code>).</li>
+            <li><strong>Spans:</strong> Each individual step inside that trace (<code>rag.retrieve</code>, <code>tool.get_order</code>, <code>llm.chat</code>) with its own duration, tokens, and cost!</li>
+          </ul>
+          <div class="w3-note">
+            <strong>Why OpenTelemetry (OTel)?</strong> OTel is the industry-standard open format. Emit OTel spans once, and you can send them to <strong>Langfuse</strong>, <strong>Arize Phoenix</strong>, <strong>Grafana Tempo</strong>, or <strong>Datadog</strong> without changing app code.
+          </div>
+        </article>
+
+        <article class="lesson-pane" data-lesson="1">
+          <h2>2. Interactive GenAI Trace Inspector</h2>
+          <p>Click any span in this 1.4-second RAG + Tool Call trace to inspect its OpenTelemetry attributes:</p>
+          <div class="w3-example">
+            <h4>Trace Waterfall (Total: 1,420 ms)</h4>
+            <div class="span-tree">
+              <div class="span-row active" data-span="root"><span>POST /chat (Root Span)</span><span>1,420 ms</span></div>
+              <div class="span-row child" data-span="rag"><span>&lfloor; qdrant.search (RAG Retrieve)</span><span>110 ms</span></div>
+              <div class="span-row child" data-span="tool"><span>&lfloor; tool.get_pod_status</span><span>240 ms</span></div>
+              <div class="span-row child" data-span="llm"><span>&lfloor; gen_ai.chat (LiteLLM &rarr; LLM)</span><span>1,050 ms</span></div>
+            </div>
+            <div id="span-detail" class="sim-output"></div>
+          </div>
+        </article>
+
+        <article class="lesson-pane" data-lesson="2">
+          <h2>3. Standard OTel GenAI Semantic Attributes</h2>
+          <p>
+            OpenTelemetry defines standard attribute names (<code>gen_ai.*</code>) so any observability UI automatically understands your LLM spans:
+          </p>
+          <div class="w3-example">
+            <h4>Key <code>gen_ai.*</code> Attributes</h4>
+            <pre class="code-block"><code>gen_ai.system: "openai"                   # or "anthropic", "ollama"
+gen_ai.request.model: "my-local-llm"
+gen_ai.usage.input_tokens: 420
+gen_ai.usage.output_tokens: 115
+llm.cost_usd: 0.0022
+llm.ttft_ms: 280</code></pre>
+          </div>
+        </article>
+
+        <article class="lesson-pane" data-lesson="3">
+          <h2>4. Wiring OTel in LiteLLM &amp; FastAPI</h2>
+          <p>
+            LiteLLM Proxy can export OpenTelemetry spans out-of-the-box with zero code changes, and your FastAPI app propagates the <code>traceparent</code> header so both appear in the same trace!
+          </p>
+          <div class="w3-example">
+            <h4>Enable OTel in LiteLLM <code>config.yaml</code></h4>
+            <pre class="code-block"><code>litellm_settings:
+  callbacks: ["otel"]
+
+environment_variables:
+  OTEL_EXPORTER: "otlp_http"
+  OTEL_ENDPOINT: "http://otel-collector:4318/v1/traces"</code></pre>
+          </div>
+        </article>
+
+        <article class="lesson-pane" data-lesson="4">
+          <h2>5. Privacy: Should You Log Raw Prompts?</h2>
+          <p>
+            In regulated industries (finance, healthcare), logging raw user prompts into traces can leak PII (emails, SSNs, API keys).
+          </p>
+          <ul class="clean-list">
+            <li><strong>Option A (Metadata-Only):</strong> Log token counts, latency, model, and cost—set <code>turn_off_message_logging: true</code> in LiteLLM.</li>
+            <li><strong>Option B (Redact Before Logging):</strong> Run Microsoft Presidio (Module 5) to mask PII before spans leave your VPC.</li>
+          </ul>
+        </article>
+
+        <article class="lesson-pane" data-lesson="5">
+          <h2>6. Hands-On Lab: LiteLLM + OpenTelemetry + Jaeger Dashboard</h2>
+          <p>Run a complete local observability stack with <strong>LiteLLM Proxy</strong> and <strong>Jaeger All-in-One</strong> (built-in OTLP receiver + trace waterfall UI—no separate Jaeger or OTel Collector config file required).</p>
+
+          <div class="w3-example">
+            <h4>Step 1: <code>docker-compose.yml</code> (LiteLLM + Jaeger Only)</h4>
+            <pre class="code-block"><code>services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: otel-litellm-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-litellm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-litellm}
+      POSTGRES_DB: ${POSTGRES_DB:-litellm}
+    volumes:
+      - otel_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-litellm} -d ${POSTGRES_DB:-litellm}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: otel-jaeger
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686" # Jaeger Dashboard UI
+      - "4317:4317"   # Built-in OTLP gRPC receiver
+      - "4318:4318"   # Built-in OTLP HTTP receiver
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    container_name: otel-litellm-proxy
+    ports:
+      - "4001:4000"
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-1234-master-key}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:-sk-1234-salt-key}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-litellm}:${POSTGRES_PASSWORD:-litellm}@postgres:5432/${POSTGRES_DB:-litellm}
+      OTEL_EXPORTER: "otlp_http"
+      OTEL_ENDPOINT: "http://jaeger:4318/v1/traces"
+      OTEL_SERVICE_NAME: "litellm-proxy"
+    volumes:
+      - ./litellm_config.yaml:/app/config.yaml:ro
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+
+volumes:
+  otel_postgres_data:</code></pre>
+          </div>
+
+          <div class="w3-example">
+            <h4>Step 2: <code>litellm_config.yaml</code></h4>
+            <pre class="code-block"><code>model_list:
+  - model_name: qwen3.5-9b
+    litellm_params:
+      model: ollama/qwen3.5:9b
+      api_base: http://host.docker.internal:11434
+    model_info:
+      input_cost_per_token: 0.000005
+      output_cost_per_token: 0.000015
+
+litellm_settings:
+  callbacks: ["otel"]
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  store_model_in_db: true</code></pre>
+          </div>
+
+          <div class="w3-example">
+            <h4>Step 3: <code>test_otel_trace.py</code> (Traceable + Tested Script)</h4>
+            <pre class="code-block"><code>import json, os, time, urllib.request
+from opentelemetry import propagate, trace
+from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+LITELLM_URL = os.getenv("LITELLM_URL", "http://localhost:4001")
+LITELLM_API_KEY = os.getenv("LITELLM_MASTER_KEY", "sk-1234-master-key")
+OTEL_ENDPOINT = os.getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "http://localhost:4318/v1/traces")
+MODEL_NAME = os.getenv("LITELLM_MODEL", "qwen3.5-9b")
+
+provider = TracerProvider(resource=Resource.create({"service.name": "genai-test-client"}))
+provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=OTEL_ENDPOINT)))
+trace.set_tracer_provider(provider)
+tracer = trace.get_tracer("genai-test-client")
+
+try:
+    with tracer.start_as_current_span("POST /chat") as root_span:
+        root_span.set_attribute("http.route", "/chat")
+        trace_id = format(root_span.get_span_context().trace_id, "032x")
+
+        headers = {"Authorization": f"Bearer {LITELLM_API_KEY}", "Content-Type": "application/json"}
+        propagate.inject(headers)  # Propagates W3C traceparent to LiteLLM
+
+        with tracer.start_as_current_span("gen_ai.chat") as llm_span:
+            t0 = time.perf_counter()
+            payload = json.dumps({
+                "model": MODEL_NAME,
+                "max_tokens": 512,
+                "messages": [{"role": "user", "content": "Explain OpenTelemetry GenAI spans in one short sentence."}],
+            }).encode("utf-8")
+            req = urllib.request.Request(f"{LITELLM_URL}/v1/chat/completions", data=payload, headers=headers, method="POST")
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                chat_resp = json.loads(resp.read().decode("utf-8"))
+                cost_raw = resp.headers.get("x-litellm-response-cost")
+
+            elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
+            usage = chat_resp.get("usage", {})
+            llm_span.set_attribute("gen_ai.system", "litellm")
+            llm_span.set_attribute("gen_ai.request.model", MODEL_NAME)
+            llm_span.set_attribute("gen_ai.usage.input_tokens", usage.get("prompt_tokens", 0))
+            llm_span.set_attribute("gen_ai.usage.output_tokens", usage.get("completion_tokens", 0))
+            llm_span.set_attribute("llm.latency_ms", elapsed_ms)
+            if cost_raw is not None:
+                llm_span.set_attribute("llm.cost_usd", float(cost_raw))
+
+            msg = chat_resp["choices"][0]["message"]
+            reply = (msg.get("content") or msg.get("reasoning_content") or "").strip()
+            assert reply, "Expected non-empty reply from LiteLLM"
+            assert usage.get("total_tokens", 0) > 0, "Expected total_tokens > 0"
+            print(f"Test Passed! Trace ID: {trace_id}")
+            print(f"Jaeger Trace URL: http://localhost:16686/trace/{trace_id}")
+finally:
+    provider.force_flush()
+    provider.shutdown()</code></pre>
+            <p class="muted small" style="margin-top:8px;">
+              <strong>Run:</strong> <code>docker compose up -d</code> &rarr; <code>pip install opentelemetry-api opentelemetry-sdk opentelemetry-exporter-otlp-proto-http</code> &rarr; <code>python3 test_otel_trace.py</code> &rarr; Open <strong>Jaeger</strong> at <code>http://localhost:16686</code> (or the printed trace URL) and <strong>LiteLLM UI</strong> at <code>http://localhost:4001/ui</code>.
+            </p>
+          </div>
+        </article>
+
+        <div class="pager">
+          <button id="prev-btn" class="btn" type="button">&laquo; Previous</button>
+          <span id="lesson-counter" class="mono">Lesson 1 of 6</span>
+          <button id="next-btn" class="btn btn-green" type="button">Next &raquo;</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "llmops_roadmap_progress_v1";
+    const THEME_KEY = "llmops_roadmap_theme_v2";
+    const TOPIC_ID = "m3-t1";
+
+    const themeBtn = document.getElementById("theme-toggle");
+    function applyTheme(t) { document.documentElement.setAttribute("data-theme", t); themeBtn.textContent = t === "dark" ? "W3Schools Light" : "Dark mode"; localStorage.setItem(THEME_KEY, t); }
+    applyTheme(localStorage.getItem(THEME_KEY) || "light");
+    themeBtn.addEventListener("click", () => applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+
+    const toggleBtn = document.getElementById("toggle-complete");
+    function loadProgress() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; } }
+    function renderComplete() { const done = Boolean(loadProgress()[TOPIC_ID]); toggleBtn.textContent = done ? "Completed \u2713" : "Mark Completed"; toggleBtn.classList.toggle("done", done); }
+    toggleBtn.addEventListener("click", () => { const s = loadProgress(); s[TOPIC_ID] = !s[TOPIC_ID]; localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); renderComplete(); });
+    renderComplete();
+
+    let currentLesson = 0;
+    const panes = document.querySelectorAll(".lesson-pane");
+    const navBtns = document.querySelectorAll(".w3-nav-btn");
+    const prevBtn = document.getElementById("prev-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const counterEl = document.getElementById("lesson-counter");
+    function showLesson(idx) {
+      currentLesson = Math.max(0, Math.min(panes.length - 1, idx));
+      panes.forEach((p, i) => p.classList.toggle("active", i === currentLesson));
+      navBtns.forEach((b, i) => b.classList.toggle("active", i === currentLesson));
+      prevBtn.disabled = currentLesson === 0;
+      nextBtn.disabled = currentLesson === panes.length - 1;
+      counterEl.textContent = `Lesson ${currentLesson + 1} of ${panes.length}`;
+    }
+    navBtns.forEach((b) => b.addEventListener("click", () => showLesson(Number(b.dataset.lesson))));
+    prevBtn.addEventListener("click", () => showLesson(currentLesson - 1));
+    nextBtn.addEventListener("click", () => showLesson(currentLesson + 1));
+    showLesson(0);
+
+    const SPAN_DETAILS = {
+      root: 'trace_id: "4bf92f3577b34da6a3ce929d0e0e4736"\nhttp.route: "/chat"\nteam_id: "platform-ops"\ntotal_duration_ms: 1420',
+      rag: 'db.system: "qdrant"\nrag.top_k: 4\nrag.chunks_returned: 4\nduration_ms: 110',
+      tool: 'tool.name: "get_pod_status"\ntool.args: {"namespace":"prod","pod":"auth-api"}\ntool.status: "Running"\nduration_ms: 240',
+      llm: 'gen_ai.system: "litellm"\ngen_ai.request.model: "my-local-llm"\ngen_ai.usage.input_tokens: 420\ngen_ai.usage.output_tokens: 115\nllm.ttft_ms: 280\nllm.cost_usd: 0.0022'
+    };
+    function showSpan(k) {
+      document.getElementById("span-detail").textContent = SPAN_DETAILS[k];
+      document.querySelectorAll(".span-row").forEach((r) => r.classList.toggle("active", r.dataset.span === k));
+    }
+    document.querySelectorAll(".span-row").forEach((r) => r.addEventListener("click", () => showSpan(r.dataset.span)));
+    showSpan("root");
+
+    document.querySelectorAll("pre.code-block").forEach((pre) => {
+      const wrap = document.createElement("div"); wrap.className = "code-wrap"; pre.parentNode.insertBefore(wrap, pre); wrap.appendChild(pre);
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "copy-btn"; btn.textContent = "Copy";
+      btn.addEventListener("click", async () => { try { await navigator.clipboard.writeText(pre.innerText); } catch {} btn.textContent = "Copied \u2713"; btn.classList.add("copied"); setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("copied"); }, 1500); });
+      wrap.appendChild(btn);
+    });
+  </script>
+</body>
+</html>

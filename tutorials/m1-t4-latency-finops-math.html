@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Latency &amp; FinOps Math — W3Schools Style Tutorial</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .w3-layout {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .w3-sidebar {
+      position: sticky;
+      top: 78px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    .w3-sidebar h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 0 0 10px 6px;
+    }
+    .w3-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .w3-nav-btn {
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .w3-nav-btn:hover {
+      background: var(--surface-2);
+    }
+    .w3-nav-btn.active {
+      background: var(--green);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .lesson-pane {
+      display: none;
+    }
+    .lesson-pane.active {
+      display: block;
+    }
+
+    .w3-example {
+      background: var(--surface-2);
+      border-left: 4px solid var(--green);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin: 14px 0;
+    }
+    .w3-example h4 {
+      margin: 0 0 8px 0;
+      font-size: 0.92rem;
+      color: var(--green);
+    }
+    .w3-note {
+      background: var(--amber-soft);
+      border-left: 4px solid var(--amber);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 14px 0;
+      font-size: 0.92rem;
+    }
+
+    .pager {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .btn-green {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+      font-weight: 600;
+    }
+    .btn-green.done {
+      background: var(--surface-2);
+      color: var(--green);
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .stat-box .label { font-size: 0.75rem; color: var(--muted); }
+    .stat-box .val { font-size: 1.05rem; font-weight: 700; font-family: ui-monospace, monospace; margin-top: 2px; }
+
+    .slider-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .slider-item label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      margin-bottom: 4px;
+    }
+    .slider-item input[type="range"] { width: 100%; accent-color: var(--green); }
+    .num-input {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: ui-monospace, monospace;
+      font-size: 0.86rem;
+    }
+
+    table.w3-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 0.88rem;
+    }
+    table.w3-table th, table.w3-table td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+    }
+    table.w3-table th {
+      background: var(--surface);
+      font-weight: 700;
+    }
+
+    pre.code-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      padding-right: 68px;
+      overflow-x: auto;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      margin: 8px 0 0 0;
+    }
+    .code-wrap {
+      position: relative;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .copy-btn:hover {
+      border-color: var(--green);
+      color: var(--green);
+    }
+    .copy-btn.copied {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+
+    @media (max-width: 820px) {
+      .w3-layout { grid-template-columns: 1fr; }
+      .w3-sidebar { position: static; }
+      .stats-row, .slider-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">M1 &bull; T4</span>
+        <div>
+          <h1>Latency &amp; FinOps Math</h1>
+          <p class="subtitle">TTFT, TPOT, Throughput (tok/s) &amp; Token Pricing</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="toggle-complete" class="btn btn-green" type="button">Mark Completed</button>
+        <button id="theme-toggle" class="btn" type="button">Light mode</button>
+        <a class="btn" href="../index.html" style="text-decoration:none;">&larr; Roadmap</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="w3-layout">
+      <!-- Left W3Schools-style Menu -->
+      <aside class="w3-sidebar" aria-label="Lesson navigation">
+        <h3>Lessons</h3>
+        <div class="w3-nav">
+          <button class="w3-nav-btn active" data-lesson="0">1. TTFT, TPOT &amp; E2E Latency</button>
+          <button class="w3-nav-btn" data-lesson="1">2. Throughput &amp; Concurrency</button>
+          <button class="w3-nav-btn" data-lesson="2">3. Input vs. Output FinOps</button>
+          <button class="w3-nav-btn" data-lesson="3">4. Infra Levers That Move Math</button>
+          <button class="w3-nav-btn" data-lesson="4">5. Prometheus &amp; Python Metrics</button>
+          <button class="w3-nav-btn" data-lesson="5">6. Hands-On Lab: Benchmark</button>
+        </div>
+      </aside>
+
+      <!-- Right Content Area -->
+      <div class="card" style="padding: 22px;">
+        <!-- LESSON 1 -->
+        <article class="lesson-pane active" data-lesson="0">
+          <h2>1. The 3 Core LLM Latency Metrics (TTFT, TPOT, E2E)</h2>
+          <p>
+            Unlike normal REST APIs that have one response time, streaming LLM platforms track <strong>three</strong> numbers:
+          </p>
+          <ul class="clean-list">
+            <li><strong>TTFT (Time to First Token):</strong> How long the user waits before the <em>first</em> word appears. Driven by reading your input prompt (<strong>Prefill phase</strong>) + queue time.</li>
+            <li><strong>TPOT (Time Per Output Token):</strong> Average time between each generated token (e.g. <code>20 ms/token</code>). Driven by the <strong>Decode phase</strong>.</li>
+            <li><strong>Total / E2E Latency:</strong> <code>TTFT + (TPOT &times; Output Tokens)</code>.</li>
+          </ul>
+
+          <div class="w3-example">
+            <h4>Visual Timeline: Prefill (TTFT) &rarr; Decode (TPOT)</h4>
+            <svg viewBox="0 0 660 115" width="100%" height="auto" role="img" aria-label="LLM latency breakdown: TTFT plus TPOT per output token" style="display:block; margin:8px 0;">
+              <rect x="10" y="20" width="170" height="46" rx="8" fill="#fff4a3" stroke="#b45309" stroke-width="2" />
+              <text x="95" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">TTFT (Prefill)</text>
+              <text x="95" y="56" text-anchor="middle" font-size="10" fill="#4b5563">Reads prompt &rarr; tok 1</text>
+
+              <rect x="190" y="20" width="95" height="46" rx="8" fill="#04AA6D" />
+              <text x="237" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">TPOT</text>
+              <text x="237" y="56" text-anchor="middle" font-size="10" fill="#d1fae5">tok 2</text>
+
+              <rect x="295" y="20" width="95" height="46" rx="8" fill="#04AA6D" />
+              <text x="342" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">TPOT</text>
+              <text x="342" y="56" text-anchor="middle" font-size="10" fill="#d1fae5">tok 3</text>
+
+              <rect x="400" y="20" width="160" height="46" rx="8" fill="#d1fae5" stroke="#04AA6D" stroke-width="1.5" />
+              <text x="480" y="46" text-anchor="middle" font-size="11" fill="#065f46">... N output tokens ...</text>
+
+              <rect x="570" y="20" width="80" height="46" rx="8" fill="#3b82f6" />
+              <text x="610" y="46" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">[DONE]</text>
+
+              <text x="10" y="92" font-size="11" fill="#4b5563">0s</text>
+              <text x="180" y="92" font-size="11" fill="#b45309" font-weight="700">TTFT</text>
+              <text x="570" y="92" font-size="11" fill="#1d4ed8" font-weight="700">Total E2E Time</text>
+            </svg>
+          </div>
+
+          <div class="w3-example">
+            <h4>Interactive Latency &amp; Speed Calculator</h4>
+            <div class="slider-grid">
+              <div class="slider-item">
+                <label><span>TTFT (ms)</span><strong id="lbl-ttft">400 ms</strong></label>
+                <input id="sl-ttft" type="range" min="100" max="3000" step="50" value="400" />
+              </div>
+              <div class="slider-item">
+                <label><span>TPOT (ms / token)</span><strong id="lbl-tpot">20 ms</strong></label>
+                <input id="sl-tpot" type="range" min="5" max="120" step="5" value="20" />
+              </div>
+              <div class="slider-item" style="grid-column: 1 / -1;">
+                <label><span>Output Tokens</span><strong id="lbl-out">200 tokens</strong></label>
+                <input id="sl-out" type="range" min="20" max="1000" step="20" value="200" />
+              </div>
+            </div>
+            <div class="stats-row">
+              <div class="stat-box"><div class="label">Speed (tok/s)</div><div class="val" id="res-tps">50.0 tok/s</div></div>
+              <div class="stat-box"><div class="label">Decode Time</div><div class="val" id="res-decode">4.00 s</div></div>
+              <div class="stat-box"><div class="label">Total E2E Time</div><div class="val" id="res-e2e">4.40 s</div></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- LESSON 2 -->
+        <article class="lesson-pane" data-lesson="1">
+          <h2>2. Throughput (<code>tok/s</code>) vs. Concurrency</h2>
+          <p>
+            To understand how a GPU handles many users at once, break it down into <strong>3 simple ideas</strong>:
+          </p>
+
+          <div class="w3-example">
+            <h4>Step 1: The &ldquo;Desk Space&rdquo; Analogy (VRAM &amp; KV-Cache)</h4>
+            <p>
+              Think of your GPU&rsquo;s memory (<strong>VRAM</strong>) like a physical study desk. Every active user puts their <strong>entire context</strong> (system prompt + RAG docs + chat history + answer) as papers on that desk (called the <strong>KV-Cache</strong>).
+            </p>
+            <p class="muted small" style="margin-top:6px;">
+              <strong>Example:</strong> Suppose your GPU has <strong>32 GB</strong> of free desk space. If each user&rsquo;s 4,000-token chat takes <strong>1 GB</strong> of space, you can fit <strong>32 users</strong> on the desk at once. If user #33 arrives, they must wait in line!
+            </p>
+          </div>
+
+          <div class="w3-example">
+            <h4>Step 2: Concurrency vs. Per-User Speed</h4>
+            <ul class="clean-list">
+              <li><strong>Concurrency:</strong> How many users are sitting at the desk <em>at the exact same second</em> (traffic load).</li>
+              <li><strong>Per-User Speed (<code>tok/s</code>):</strong> How fast words appear on <em>one</em> user&rsquo;s screen (humans read ~5&ndash;10 tok/s; 25+ tok/s feels instant).</li>
+            </ul>
+            <p class="muted small" style="margin-top:6px;">
+              <strong>Example:</strong> 1 user alone might get <strong>55 tok/s</strong>. With 22 users sharing the GPU, each gets <strong>~39 tok/s</strong> (still feels instant!). With 75 users crowding the desk, speed drops and everyone waits.
+            </p>
+          </div>
+
+          <div class="w3-example">
+            <h4>Step 3: System Throughput vs. SLA</h4>
+            <ul class="clean-list">
+              <li><strong>System Throughput (<code>Total tok/s</code>):</strong> Total tokens the GPU produces per second across <em>all</em> users combined (<code>Concurrency &times; Per-User Speed</code>).</li>
+              <li><strong>SLA (Service Level Agreement):</strong> Your promise to users&mdash;for example, <strong>P95 TTFT &lt; 1.5s</strong> (95% of users see their first word within 1.5 seconds).</li>
+            </ul>
+            <p class="muted small" style="margin-top:6px;">
+              <strong>Example:</strong> At 22 users &times; 39 tok/s, your GPU delivers <strong>~858 total tok/s</strong> while keeping P95 TTFT under 1.5s. Push concurrency too high and your SLA breaks.
+            </p>
+          </div>
+
+          <table class="w3-table">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Formula</th>
+                <th>Why It Matters</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Per-Request Speed</strong></td>
+                <td><code>1000 / TPOT(ms)</code></td>
+                <td>How fast words appear for 1 user (humans read ~5&ndash;10 tok/s; 30+ tok/s feels instant).</td>
+              </tr>
+              <tr>
+                <td><strong>System Throughput</strong></td>
+                <td><code>Total Tokens / Total Sec</code></td>
+                <td>How many total tokens your GPU cluster serves across 50+ concurrent users.</td>
+              </tr>
+              <tr>
+                <td><strong>P95 / P99 TTFT</strong></td>
+                <td>95th / 99th percentile</td>
+                <td>Averages hide queue spikes! Platform SLAs use P95 TTFT (e.g., <code>&lt; 1.5s</code>).</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="w3-example">
+            <h4>Interactive GPU Sizing &amp; Concurrency Simulator</h4>
+            <p class="muted small">Click a <strong>Production Preset</strong> or move the sliders to see how <strong>Concurrency</strong>, <strong>Context Size</strong>, and <strong>GPU VRAM</strong> affect user speed, total throughput, and SLA:</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px 0;">
+              <button class="btn btn-green gpu-preset-btn" data-conc="22" data-ctx="4000" data-vram="48" type="button">Recommended Sweet Spot</button>
+              <button class="btn gpu-preset-btn" data-conc="8" data-ctx="2000" data-vram="24" type="button">Cost-Optimized (24 GB GPU)</button>
+              <button class="btn gpu-preset-btn" data-conc="75" data-ctx="8000" data-vram="48" type="button">Overloaded (Needs KEDA)</button>
+            </div>
+            <div class="slider-grid">
+              <div class="slider-item">
+                <label><span>Concurrent Users</span><strong id="lbl-conc">16 users</strong></label>
+                <input id="sl-conc" type="range" min="1" max="100" step="1" value="16" />
+              </div>
+              <div class="slider-item">
+                <label><span>Avg Context / Request</span><strong id="lbl-ctx">4,000 tokens</strong></label>
+                <input id="sl-ctx" type="range" min="1000" max="16000" step="1000" value="4000" />
+              </div>
+              <div class="slider-item" style="grid-column: 1 / -1;">
+                <label><span>GPU VRAM (16 GB used by model weights)</span><strong id="lbl-vram">48 GB</strong></label>
+                <input id="sl-vram" type="range" min="24" max="80" step="8" value="48" />
+              </div>
+            </div>
+            <div class="stats-row">
+              <div class="stat-box"><div class="label">Per-User Speed</div><div class="val" id="sim-user-tps">44.0 tok/s</div></div>
+              <div class="stat-box"><div class="label">Total Throughput</div><div class="val" id="sim-sys-tps">704 tok/s</div></div>
+              <div class="stat-box"><div class="label">Est. P95 TTFT</div><div class="val" id="sim-p95-ttft">0.55 s</div></div>
+            </div>
+            <div style="margin-top:12px;">
+              <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:4px;">
+                <span><strong>KV-Cache VRAM Usage</strong></span>
+                <span id="sim-kv-label" class="mono">0%</span>
+              </div>
+              <div style="height:14px;background:var(--surface);border:1px solid var(--border);border-radius:999px;overflow:hidden;">
+                <div id="sim-kv-bar" style="height:100%;width:30%;background:var(--green);transition:width 0.15s;"></div>
+              </div>
+              <p id="sim-advice" class="small" style="margin-top:8px;font-weight:600;"></p>
+            </div>
+          </div>
+
+          <div class="w3-example">
+            <h4>How to Balance Concurrency, Throughput &amp; SLA (Best Ranges)</h4>
+            <ul class="clean-list">
+              <li><strong>1. Rate Limiting (RPM / TPM):</strong> Cap per-team requests in LiteLLM so one noisy client cannot fill the GPU queue for everyone else.</li>
+              <li><strong>2. Context &amp; <code>max_tokens</code> Caps:</strong> Keep average context reasonable (e.g. <code>2k&ndash;6k</code> tokens) so KV-cache VRAM stays in the <strong>50&ndash;75% sweet spot</strong>.</li>
+              <li><strong>3. KEDA Autoscaling Trigger:</strong> Scale out a new GPU pod when <strong>KV-cache &gt; 75&ndash;80%</strong> or <strong>P95 TTFT &gt; 1.2s</strong> (before hitting 90%+ overload).</li>
+            </ul>
+            <table class="w3-table" style="margin-top:10px;">
+              <thead>
+                <tr>
+                  <th>Target Metric</th>
+                  <th>Best Production Range</th>
+                  <th>Danger Zone</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>KV-Cache VRAM</strong></td>
+                  <td>50% &ndash; 75% (High throughput, safe headroom)</td>
+                  <td>&gt; 90% (Requests start queuing)</td>
+                </tr>
+                <tr>
+                  <td><strong>Per-User Speed</strong></td>
+                  <td>25 &ndash; 50 tok/s (Feels instant)</td>
+                  <td>&lt; 10 tok/s (Visibly sluggish)</td>
+                </tr>
+                <tr>
+                  <td><strong>P95 TTFT (SLA)</strong></td>
+                  <td>&lt; 1.0 &ndash; 1.5 s</td>
+                  <td>&gt; 2.0 s (Users abandon chat)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="w3-note">
+            <strong>Kubernetes Autoscaling Rule:</strong> Scale inference pods on <strong>queue depth / KV-cache usage</strong> and <strong>P95 TTFT</strong>, not CPU% (GPUs can be 100% memory-bandwidth bound while CPU sits at 15%).
+          </div>
+        </article>
+
+        <!-- LESSON 3 -->
+        <article class="lesson-pane" data-lesson="2">
+          <h2>3. Input vs. Output Pricing (FinOps Math)</h2>
+          <p>
+            Cloud LLM providers charge <strong>3&times; to 5&times; more per output token</strong> than per input token. Why?
+          </p>
+          <ul class="clean-list">
+            <li><strong>Input tokens (Prefill):</strong> Processed all at once in parallel on the GPU &rarr; cheap.</li>
+            <li><strong>Output tokens (Decode):</strong> Generated one token at a time, loading model weights from GPU VRAM on every single token &rarr; expensive.</li>
+          </ul>
+
+          <div class="w3-example">
+            <h4>Monthly Production FinOps Estimator</h4>
+            <div class="slider-grid">
+              <div>
+                <label style="font-size:0.84rem;display:block;margin-bottom:4px;">Daily Requests</label>
+                <input id="fin-reqs" class="num-input" type="number" min="1" value="10000" />
+              </div>
+              <div>
+                <label style="font-size:0.84rem;display:block;margin-bottom:4px;">Avg Input / Output Tokens</label>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                  <input id="fin-in" class="num-input" type="number" min="1" value="1200" title="Input tokens" />
+                  <input id="fin-out" class="num-input" type="number" min="1" value="300" title="Output tokens" />
+                </div>
+              </div>
+              <div>
+                <label style="font-size:0.84rem;display:block;margin-bottom:4px;">Input Price ($ / 1M tokens)</label>
+                <input id="fin-rin" class="num-input" type="number" min="0" step="0.05" value="2.50" />
+              </div>
+              <div>
+                <label style="font-size:0.84rem;display:block;margin-bottom:4px;">Output Price ($ / 1M tokens)</label>
+                <input id="fin-rout" class="num-input" type="number" min="0" step="0.05" value="10.00" />
+              </div>
+            </div>
+            <div class="stats-row">
+              <div class="stat-box"><div class="label">Cost / 1k Requests</div><div class="val" id="fin-1k">$6.00</div></div>
+              <div class="stat-box"><div class="label">Daily Cost</div><div class="val" id="fin-day">$60.00</div></div>
+              <div class="stat-box"><div class="label">Monthly Cost (30d)</div><div class="val" id="fin-month">$1,800.00</div></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- LESSON 4 -->
+        <article class="lesson-pane" data-lesson="3">
+          <h2>4. Infra Levers That Move These Numbers</h2>
+          <p>
+            As an AI Platform / LLMOps Engineer, you control four major levers that directly change latency and monthly spend:
+          </p>
+          <table class="w3-table">
+            <thead>
+              <tr>
+                <th>Lever</th>
+                <th>What It Improves</th>
+                <th>How You Implement It</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Prompt Caching</strong></td>
+                <td>Cuts TTFT &amp; Input Cost (50&ndash;90%)</td>
+                <td>Keep static system prompt + tools at the top of messages so KV-cache is reused.</td>
+              </tr>
+              <tr>
+                <td><strong><code>max_tokens</code> Caps</strong></td>
+                <td>Caps E2E Latency &amp; Output Cost</td>
+                <td>Enforce sensible per-route <code>max_tokens</code> defaults in LiteLLM / FastAPI.</td>
+              </tr>
+              <tr>
+                <td><strong>Model Routing</strong></td>
+                <td>Cuts Cost by 5&ndash;15&times;</td>
+                <td>Route simple classification/extraction to small models (e.g. 8B / mini), complex tasks to frontier models.</td>
+              </tr>
+              <tr>
+                <td><strong>Quantization (FP8/AWQ)</strong></td>
+                <td>Boosts <code>tok/s</code> &amp; lowers GPU count</td>
+                <td>Serve quantized weights in vLLM so weights fit in faster VRAM with less memory traffic.</td>
+              </tr>
+            </tbody>
+          </table>
+        </article>
+
+        <!-- LESSON 5 -->
+        <article class="lesson-pane" data-lesson="4">
+          <h2>5. Logging TTFT, TPOT &amp; Cost in Python / Prometheus</h2>
+          <p>
+            In production, your gateway should emit standard metrics for every streamed request so Grafana alerts fire before users complain.
+          </p>
+          <div class="w3-example">
+            <h4>Computing Exact Metrics from Any SSE Stream</h4>
+            <pre class="code-block"><code>import time
+
+start = time.perf_counter()
+first_token_time = None
+output_tokens = 0
+
+# Inside your SSE chunk loop:
+if delta_content:
+    if first_token_time is None:
+        first_token_time = time.perf_counter()
+    output_tokens += 1
+
+# After [DONE]:
+total_s = time.perf_counter() - start
+ttft_s = (first_token_time - start) if first_token_time else total_s
+decode_s = max(total_s - ttft_s, 1e-6)
+tpot_ms = (decode_s / max(output_tokens - 1, 1)) * 1000
+tok_per_sec = output_tokens / decode_s</code></pre>
+          </div>
+
+          <div class="w3-note">
+            <strong>Recommended Prometheus Metrics (Module 3 Preview):</strong>
+            <ul class="clean-list" style="margin-top:6px;">
+              <li><code>llm_ttft_seconds</code> (Histogram, labels: <code>model</code>, <code>team</code>)</li>
+              <li><code>llm_tpot_seconds</code> (Histogram, labels: <code>model</code>)</li>
+              <li><code>llm_token_cost_usd_total</code> (Counter, labels: <code>model</code>, <code>team</code>)</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- LESSON 6 -->
+        <article class="lesson-pane" data-lesson="5">
+          <h2>6. Hands-On Lab: Benchmark Local Ollama + LiteLLM</h2>
+          <p>
+            Let's measure real <strong>TTFT</strong>, <strong>TPOT</strong>, <strong>tok/s</strong>, and <strong>Cost</strong> on your local <strong>Ollama + LiteLLM</strong> gateway.
+          </p>
+
+          <div class="w3-note">
+            <strong>Step 1: Confirm LiteLLM is Running</strong>
+            <pre class="code-block"><code>cd ~/litellm-lab   # or your litellm-token-lab folder
+docker compose up -d
+curl http://localhost:4000/health/liveliness</code></pre>
+          </div>
+
+          <div class="w3-example">
+            <h4>Step 2: Run <code>bench_latency.py</code></h4>
+            <p>Save this script and run it to compare a short prompt vs. a longer prompt:</p>
+            <pre class="code-block"><code>import json, time, httpx
+
+URL = "http://localhost:4000/v1/chat/completions"
+HEADERS = {"Authorization": "Bearer sk-admin-local-1234"}
+
+def run_bench(label, prompt, max_tokens=120):
+    t0 = time.perf_counter()
+    t_first = None
+    usage = {}
+
+    with httpx.stream(
+        "POST", URL, headers=HEADERS, timeout=60.0,
+        json={
+            "model": "my-local-llm",
+            "stream": True,
+            "stream_options": {"include_usage": True},
+            "max_tokens": max_tokens,
+            "messages": [{"role": "user", "content": prompt}],
+        },
+    ) as r:
+        for line in r.iter_lines():
+            if not line.startswith("data: "):
+                continue
+            raw = line[6:]
+            if raw == "[DONE]":
+                break
+            chunk = json.loads(raw)
+            if chunk.get("choices") and chunk["choices"][0]["delta"].get("content"):
+                if t_first is None:
+                    t_first = time.perf_counter()
+            if chunk.get("usage"):
+                usage = chunk["usage"]
+
+    total = time.perf_counter() - t0
+    ttft = (t_first - t0) if t_first else total
+    out_tok = usage.get("completion_tokens", 1)
+    decode = max(total - ttft, 1e-6)
+    tps = out_tok / decode
+    tpot_ms = (decode / max(out_tok, 1)) * 1000
+    print(f"[{label}] TTFT={ttft:.2f}s | TPOT={tpot_ms:.1f}ms | Speed={tps:.1f} tok/s | Usage={usage}")
+
+run_bench("Short Prompt", "List 3 Kubernetes core objects.")
+run_bench("Longer Prompt", ("Context: " + "Kubernetes pod scheduling uses kube-scheduler. " * 40) + "Summarize in 3 bullets.")</code></pre>
+            <pre class="code-block"><code>python3 bench_latency.py</code></pre>
+            <p class="muted small" style="margin-top:8px;"><strong>What to Observe:</strong> Notice how the <em>Longer Prompt</em> increases <strong>TTFT</strong> (prefill takes longer), while <strong>TPOT</strong> and <strong>tok/s</strong> stay nearly the same!</p>
+          </div>
+        </article>
+
+        <!-- W3Schools Previous / Next Buttons -->
+        <div class="pager">
+          <button id="prev-btn" class="btn" type="button">&laquo; Previous</button>
+          <span id="lesson-counter" class="mono">Lesson 1 of 6</span>
+          <button id="next-btn" class="btn btn-green" type="button">Next &raquo;</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "llmops_roadmap_progress_v1";
+    const THEME_KEY = "llmops_roadmap_theme_v2";
+    const TOPIC_ID = "m1-t4";
+
+    // Theme (default: W3Schools light)
+    const themeBtn = document.getElementById("theme-toggle");
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      themeBtn.textContent = t === "dark" ? "W3Schools Light" : "Dark mode";
+      localStorage.setItem(THEME_KEY, t);
+    }
+    applyTheme(localStorage.getItem(THEME_KEY) || "light");
+    themeBtn.addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") || "light";
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
+
+    // Completion sync
+    const toggleBtn = document.getElementById("toggle-complete");
+    function loadProgress() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; }
+    }
+    function renderComplete() {
+      const done = Boolean(loadProgress()[TOPIC_ID]);
+      toggleBtn.textContent = done ? "Completed \u2713" : "Mark Completed";
+      toggleBtn.classList.toggle("done", done);
+    }
+    toggleBtn.addEventListener("click", () => {
+      const s = loadProgress();
+      s[TOPIC_ID] = !s[TOPIC_ID];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+      renderComplete();
+    });
+    renderComplete();
+
+    // W3Schools Lesson Navigation
+    let currentLesson = 0;
+    const panes = document.querySelectorAll(".lesson-pane");
+    const navBtns = document.querySelectorAll(".w3-nav-btn");
+    const prevBtn = document.getElementById("prev-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const counterEl = document.getElementById("lesson-counter");
+
+    function showLesson(idx) {
+      currentLesson = Math.max(0, Math.min(panes.length - 1, idx));
+      panes.forEach((p, i) => p.classList.toggle("active", i === currentLesson));
+      navBtns.forEach((b, i) => b.classList.toggle("active", i === currentLesson));
+      prevBtn.disabled = currentLesson === 0;
+      nextBtn.disabled = currentLesson === panes.length - 1;
+      counterEl.textContent = `Lesson ${currentLesson + 1} of ${panes.length}`;
+    }
+    navBtns.forEach((b) => b.addEventListener("click", () => showLesson(Number(b.dataset.lesson))));
+    prevBtn.addEventListener("click", () => showLesson(currentLesson - 1));
+    nextBtn.addEventListener("click", () => showLesson(currentLesson + 1));
+    showLesson(0);
+
+    // Lesson 1: Latency Calculator
+    const slTtft = document.getElementById("sl-ttft");
+    const slTpot = document.getElementById("sl-tpot");
+    const slOut = document.getElementById("sl-out");
+    function updateLatency() {
+      const ttftMs = Number(slTtft.value);
+      const tpotMs = Number(slTpot.value);
+      const outTok = Number(slOut.value);
+      document.getElementById("lbl-ttft").textContent = `${ttftMs} ms`;
+      document.getElementById("lbl-tpot").textContent = `${tpotMs} ms`;
+      document.getElementById("lbl-out").textContent = `${outTok} tokens`;
+
+      const tps = 1000 / tpotMs;
+      const decodeS = (tpotMs * outTok) / 1000;
+      const e2eS = (ttftMs / 1000) + decodeS;
+      document.getElementById("res-tps").textContent = `${tps.toFixed(1)} tok/s`;
+      document.getElementById("res-decode").textContent = `${decodeS.toFixed(2)} s`;
+      document.getElementById("res-e2e").textContent = `${e2eS.toFixed(2)} s`;
+    }
+    [slTtft, slTpot, slOut].forEach((el) => el.addEventListener("input", updateLatency));
+    updateLatency();
+
+    // Lesson 2: GPU Sizing & Concurrency Simulator
+    const slConc = document.getElementById("sl-conc");
+    const slCtx = document.getElementById("sl-ctx");
+    const slVram = document.getElementById("sl-vram");
+    function updateGpuSim() {
+      const conc = Number(slConc.value);
+      const ctx = Number(slCtx.value);
+      const vramGb = Number(slVram.value);
+
+      document.getElementById("lbl-conc").textContent = `${conc} ${conc === 1 ? "user" : "users"}`;
+      document.getElementById("lbl-ctx").textContent = `${ctx.toLocaleString()} tokens`;
+      document.getElementById("lbl-vram").textContent = `${vramGb} GB`;
+
+      // Approx 16 GB weights; ~0.5 MB KV-cache per token per active request (illustrative 8B-class math)
+      const freeVramGb = Math.max(4, vramGb - 16);
+      const kvNeedGb = conc * (ctx * 0.00025); // ~0.25 MB per token
+      const kvPct = Math.min(100, Math.round((kvNeedGb / freeVramGb) * 100));
+      const overload = kvNeedGb > freeVramGb ? kvNeedGb / freeVramGb : 1;
+
+      // Per-user speed degrades gently with batch size, sharply when queued
+      const userTps = Math.max(4, (58 / (1 + 0.022 * (conc - 1))) / overload);
+      const sysTps = Math.round(userTps * Math.min(conc, freeVramGb / Math.max(0.25, ctx * 0.00025)));
+      const p95Ttft = (0.22 + (ctx / 1000) * 0.05) * (1 + (kvPct / 100) * 1.4) * overload;
+
+      document.getElementById("sim-user-tps").textContent = `${userTps.toFixed(1)} tok/s`;
+      document.getElementById("sim-sys-tps").textContent = `${sysTps.toLocaleString()} tok/s`;
+      document.getElementById("sim-p95-ttft").textContent = `${p95Ttft.toFixed(2)} s`;
+
+      const kvBar = document.getElementById("sim-kv-bar");
+      kvBar.style.width = `${kvPct}%`;
+      document.getElementById("sim-kv-label").textContent = `${kvPct}% (${kvNeedGb.toFixed(1)} / ${freeVramGb} GB free)`;
+
+      const adviceEl = document.getElementById("sim-advice");
+      if (kvPct >= 90 || p95Ttft > 1.5) {
+        kvBar.style.background = "#ef4444";
+        adviceEl.style.color = "#ef4444";
+        adviceEl.textContent = "Overloaded! KV-cache / P95 TTFT SLA breached (> 1.5s). Trigger KEDA to scale out another GPU pod or route traffic.";
+      } else if (kvPct >= 70 || userTps < 15) {
+        kvBar.style.background = "#f59e0b";
+        adviceEl.style.color = "#b45309";
+        adviceEl.textContent = "Warming up: Good GPU utilization, but approaching queue threshold. Watch P95 TTFT.";
+      } else {
+        kvBar.style.background = "#04AA6D";
+        adviceEl.style.color = "#04AA6D";
+        adviceEl.textContent = "Healthy: Fast user speed, strong throughput, and plenty of KV-cache headroom.";
+      }
+    }
+    [slConc, slCtx, slVram].forEach((el) => el.addEventListener("input", updateGpuSim));
+    document.querySelectorAll(".gpu-preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        slConc.value = btn.dataset.conc;
+        slCtx.value = btn.dataset.ctx;
+        slVram.value = btn.dataset.vram;
+        updateGpuSim();
+      });
+    });
+    updateGpuSim();
+
+    // Lesson 3: Monthly FinOps Calculator
+    const finIds = ["fin-reqs", "fin-in", "fin-out", "fin-rin", "fin-rout"];
+    function updateFinOps() {
+      const reqs = Math.max(0, Number(document.getElementById("fin-reqs").value) || 0);
+      const inT = Math.max(0, Number(document.getElementById("fin-in").value) || 0);
+      const outT = Math.max(0, Number(document.getElementById("fin-out").value) || 0);
+      const rIn = Math.max(0, Number(document.getElementById("fin-rin").value) || 0);
+      const rOut = Math.max(0, Number(document.getElementById("fin-rout").value) || 0);
+
+      const perReq = (inT / 1e6) * rIn + (outT / 1e6) * rOut;
+      const per1k = perReq * 1000;
+      const perDay = perReq * reqs;
+      const perMonth = perDay * 30;
+      const fmt = (n) => "$" + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      document.getElementById("fin-1k").textContent = fmt(per1k);
+      document.getElementById("fin-day").textContent = fmt(perDay);
+      document.getElementById("fin-month").textContent = fmt(perMonth);
+    }
+    finIds.forEach((id) => document.getElementById(id).addEventListener("input", updateFinOps));
+    updateFinOps();
+
+    // Add Copy button to every code block
+    document.querySelectorAll("pre.code-block").forEach((pre) => {
+      const wrap = document.createElement("div");
+      wrap.className = "code-wrap";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "copy-btn";
+      btn.textContent = "Copy";
+      btn.addEventListener("click", async () => {
+        const text = pre.innerText;
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        btn.textContent = "Copied \u2713";
+        btn.classList.add("copied");
+        setTimeout(() => {
+          btn.textContent = "Copy";
+          btn.classList.remove("copied");
+        }, 1500);
+      });
+      wrap.appendChild(btn);
+    });
+  </script>
+</body>
+</html>
